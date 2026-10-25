@@ -41,3 +41,7 @@ GPU 1: Tesla T4
 - aug ringan: degrees 8, translate 0.15, scale 0.6
 - config: `{"name": "exp02_aug_low", "epochs": 30, "imgsz": 640, "batch": 16, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "degrees": 8.0, "translate": 0.15, "scale": 0.6}`
 - HASIL: pose mAP50 0.8458, box 0.8923 — REVERT (best 0.8445)
+
+## exp03_mosaic_low — 2026-10-25 14:07:12
+- mosaic 1.0 -> 0.3 + close_mosaic 10
+- config: `{"name": "exp03_mosaic_low", "epochs": 30, "imgsz": 640, "batch": 16, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10}`
