@@ -133,6 +133,11 @@ os.path.exists(f'{W}/hand_landmarker.task') and os.remove(f'{W}/hand_landmarker.
 step('Training yolo26m-pose (OOM -> yolo26s-pose; DDP 2 GPU -> 1 GPU)')
 sh(f"sed -i \"s#project='/marimo/runs_v2'#project='{W}/runs_v2'#\" "
    f'{W}/WPC/scripts/train_sibi_v2.py')
+# FIX v2 bug: DDP mode model.train() return dict (tanpa save_dir) — deterministik
+# pakai path project/name langsung (exist_ok=True menjamin nama run persis)
+sh(f"sed -i \"s#best_pt = str(res.save_dir) + '/weights/best.pt'#"
+   f"best_pt = f'{W}/runs_v2/' + name + '/weights/best.pt'#\" "
+   f'{W}/WPC/scripts/train_sibi_v2.py')
 
 DATA = f'{DS}/data.yaml'
 DEV = '0,1' if NGPU >= 2 else '0'

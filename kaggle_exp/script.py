@@ -66,6 +66,10 @@ print('SRC:', SRC)
 shutil.copy(f'{SRC}/WPC/scripts/train_sibi_v2.py', f'{W}/train_sibi_v2.py')
 sh(f"sed -i \"s#project='/marimo/runs_v2'#project='{W}/runs_v2'#\" "
    f'{W}/train_sibi_v2.py')
+# FIX DDP: model.train() return dict (tanpa save_dir) — pakai path deterministik
+sh(f"sed -i \"s#best_pt = str(res.save_dir) + '/weights/best.pt'#"
+   f"best_pt = f'{W}/runs_v2/' + name + '/weights/best.pt'#\" "
+   f'{W}/train_sibi_v2.py')
 BASE_M = f'{SRC}/WPC/weights/yolo26m_pose_handkp_best.pt'
 assert os.path.exists(BASE_M), 'handkp best.pt tidak ada di SRC'
 
