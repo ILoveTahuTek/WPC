@@ -1,0 +1,18 @@
+{
+  "id": "rezal69/sibi-yolo26-pose-t4x2",
+  "title": "SIBI YOLO26-pose T4x2",
+  "code_file": "script.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "alfarizy29/combined-sibi-dataset",
+    "mlanangafkaar/datasets-lemlitbang-sibi-alphabets"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": []
+}
