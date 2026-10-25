@@ -7,7 +7,7 @@ import subprocess
 import time
 
 EXEC = "/home/z/my-project/skills/marimo-pair/skills/marimo-pair/scripts/execute-code.sh"
-BASE = "https://sb-75dc6db45dfbe6d3.sb.molab.run"
+BASE = os.environ.get("MOLAB_URL", "https://sb-75dc6db45dfbe6d3.sb.molab.run").rstrip("/")
 FILE = "/marimo/notebook.py"
 
 

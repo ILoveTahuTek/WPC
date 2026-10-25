@@ -13,7 +13,7 @@ import sys
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--config', required=True)
-    ap.add_argument('--base', default='/marimo/runs/yolo26m_pose_handkp/weights/best.pt')
+    ap.add_argument('--base', default='/marimo/yolo26m_pose_handkp_best.pt')
     ap.add_argument('--data', default='/marimo/sibi_v2_49cls/data.yaml')
     args = ap.parse_args()
 
