@@ -36,3 +36,7 @@ GPU 1: Tesla T4
 - fliplr 0.5 dgn flip_idx identitas (terverifikasi)
 - config: `{"name": "exp01_aug_flip", "epochs": 30, "imgsz": 640, "batch": 16, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "fliplr": 0.5}`
 - HASIL: pose mAP50 0.8445, box 0.8912 — REVERT (best 0.8445)
+
+## exp02_aug_low — 2026-10-25 12:32:19
+- aug ringan: degrees 8, translate 0.15, scale 0.6
+- config: `{"name": "exp02_aug_low", "epochs": 30, "imgsz": 640, "batch": 16, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "degrees": 8.0, "translate": 0.15, "scale": 0.6}`
