@@ -89,11 +89,21 @@ def find_input(hint):
     for d in sorted(glob.glob('/kaggle/input/*')):
         if hint in os.path.basename(d).lower():
             return d
-    raise RuntimeError(f'input {hint} tidak ada')
+    return None
 
 
 D_COMBINED = find_input('combined-sibi')
 D_LEMLIT = find_input('lemlitbang')
+if D_COMBINED is None or D_LEMLIT is None:
+    step('Input tidak ter-mount — fallback kagglehub download (publik)')
+    sh(f'{sys.executable} -m pip install -q kagglehub', check=False)
+    import kagglehub  # noqa: E402
+    if D_COMBINED is None:
+        D_COMBINED = kagglehub.dataset_download(
+            'alfarizy29/combined-sibi-dataset')
+    if D_LEMLIT is None:
+        D_LEMLIT = kagglehub.dataset_download(
+            'mlanangafkaar/datasets-lemlitbang-sibi-alphabets')
 print('combined:', D_COMBINED)
 print('lemlitbang:', D_LEMLIT)
 sh(f'find {D_COMBINED} -maxdepth 2 -type d | head -20', check=False)
