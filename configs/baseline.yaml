@@ -1,0 +1,8 @@
+name: exp00_baseline_v2
+epochs: 30
+imgsz: 640
+batch: 96
+patience: 30
+cache: ram
+workers: 8
+seed: 42
