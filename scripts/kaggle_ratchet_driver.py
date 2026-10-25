@@ -243,7 +243,9 @@ def run_one(tag, rationale, delta):
     prev.pop('name', None)
     prev.pop('device', None)
     prev.pop('winner', None)
-    cfg = {k: v for k, v in prev.items() if k in DEFAULTS or k in delta}
+    # FIX: wariskan SEMUA key dari config best (delta KEEP sebelumnya seperti
+    # mosaic/close_mosaic dulunya terbuang oleh filter DEFAULTS).
+    cfg = dict(prev)
     cfg.update(delta)
     cfg = {'name': tag, **cfg}
     print(f'\n=== {tag}: {rationale}')
@@ -283,6 +285,13 @@ def record_result(tag, rationale, cfg, slug, final_status):
     summ = pull_summary(full, f'/home/z/my-project/exp_out/{tag}')
     pose = summ.get('pose_map50') if summ else None
     box = summ.get('box_map50') if summ else None
+    # FIX: config otoritatif = config RUN sebenarnya dari SUMMARY.json kernel,
+    # bukan cfg dari pemanggil (jalur CLI `record` hanya tahu DEFAULTS dan
+    # kehilangan delta pemenang — insiden exp03 kehilangan mosaic 0.3).
+    if summ and isinstance(summ.get('config'), dict):
+        real = {k: v for k, v in summ['config'].items() if k != 'device'}
+        if real.get('epochs'):
+            cfg = {'name': tag, **real}
     if pose is None:
         print(f'GAGAL/NA — final: {final_status}')
         journal(f'- HASIL: GAGAL ({final_status}) — revert.')
@@ -345,7 +354,8 @@ def main():
         prev = dict(cur_row['config']) if cur_row else dict(DEFAULTS)
         for k in ('name', 'device', 'winner'):
             prev.pop(k, None)
-        cfg = {k: v for k, v in prev.items() if k in DEFAULTS or k in delta}
+        # FIX: wariskan SEMUA key dari config best (bukan hanya DEFAULTS+delta)
+        cfg = dict(prev)
         cfg.update(delta)
         cfg = {'name': tag, **cfg}
         print(f'config: {json.dumps(cfg)}')

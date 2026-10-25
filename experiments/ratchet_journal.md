@@ -45,3 +45,8 @@ GPU 1: Tesla T4
 ## exp03_mosaic_low — 2026-10-25 14:07:12
 - mosaic 1.0 -> 0.3 + close_mosaic 10
 - config: `{"name": "exp03_mosaic_low", "epochs": 30, "imgsz": 640, "batch": 16, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10}`
+- HASIL: pose mAP50 **0.8553**, box 0.8975 — **KEEP** (best 0.8445)
+
+## exp04_imgsz800 — 2026-10-25 21:35:26
+- imgsz 800 (batch 8 utk T4 16GB — adaptasi dicatat)
+- config: `{"name": "exp04_imgsz800", "epochs": 30, "imgsz": 800, "batch": 8, "patience": 30, "cache": "ram", "workers": 4, "seed": 42}`
