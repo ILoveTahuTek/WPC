@@ -2,3 +2,6 @@
 === exp00_baseline_v2: baseline v2: ultralytics default 30 epoch (pembanding)
     config: {"name": "exp00_baseline_v2", "epochs": 30, "imgsz": 640, "batch": 96, "patience": 30, "cache": "ram", "workers": 8, "seed": 42}
     pose mAP50=0.8338 box=0.8814 dalam 16.0 menit -> KEEP (baseline baru)
+
+=== exp01_aug_flip: fliplr 0.5 dgn flip_idx identitas (terverifikasi empiris) — augmentasi valid
+    config: {"name": "exp01_aug_flip", "epochs": 30, "imgsz": 640, "batch": 96, "patience": 30, "cache": "ram", "workers": 8, "seed": 42, "fliplr": 0.5}
