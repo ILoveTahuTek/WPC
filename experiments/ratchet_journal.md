@@ -19,3 +19,11 @@ GPU 1: Tesla T4
 ## exp01_aug_flip — 2026-10-25 10:53:57
 - fliplr 0.5 dgn flip_idx identitas (terverifikasi)
 - config: `{"name": "exp01_aug_flip", "fliplr": 0.5}`
+
+## exp01_aug_flip — 2026-10-25 10:55:01
+- fliplr 0.5 dgn flip_idx identitas (terverifikasi)
+- config: `{"name": "exp01_aug_flip", "epochs": 30, "imgsz": 640, "batch": 16, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "fliplr": 0.5}`
+
+## exp01_aug_flip — 2026-10-25 10:57:04
+- fliplr 0.5 dgn flip_idx identitas (terverifikasi)
+- config: `{"name": "exp01_aug_flip", "epochs": 30, "imgsz": 640, "batch": 16, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "fliplr": 0.5}`

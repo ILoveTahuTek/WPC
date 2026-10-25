@@ -75,16 +75,22 @@ assert os.path.exists(BASE_M), 'handkp best.pt tidak ada di SRC'
 # ---------- 3. config eksperimen ----------
 import yaml  # noqa: E402
 
-cfg_path = None
-for c in ('/kaggle/src/exp_config.yaml', f'{W}/exp_config.yaml',
-          os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                       'exp_config.yaml'),
-          '/kaggle/working/exp_config.yaml'):
-    if os.path.exists(c):
-        cfg_path = c
-        break
-assert cfg_path, 'exp_config.yaml tidak ditemukan di bundle kernel'
-CFG = yaml.safe_load(open(cfg_path))
+# Konfigurasi DI-EMBED oleh driver (kaggle CLI hanya upload code_file,
+# file terpisah TIDAK ikut). Marker di-patch saat push; fallback cari file.
+EXP_CONFIG_RAW = '''___EXP_CONFIG___'''
+if '___EXP_CONFIG___' not in EXP_CONFIG_RAW:
+    CFG = yaml.safe_load(EXP_CONFIG_RAW) or {}
+else:
+    cfg_path = None
+    for c in ('/kaggle/src/exp_config.yaml', f'{W}/exp_config.yaml',
+              os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           'exp_config.yaml'),
+              '/kaggle/working/exp_config.yaml'):
+        if os.path.exists(c):
+            cfg_path = c
+            break
+    assert cfg_path, 'exp_config.yaml tidak ditemukan di bundle kernel'
+    CFG = yaml.safe_load(open(cfg_path))
 EXP = CFG.pop('name', 'exp')
 print('EXPERIMENT:', EXP)
 print('CONFIG:', json.dumps(CFG))

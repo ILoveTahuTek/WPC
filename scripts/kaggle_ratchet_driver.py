@@ -166,6 +166,17 @@ def push_exp(tag, cfg):
     }
     json.dump(meta, open(f'{KEXP}/kernel-metadata.json', 'w'), indent=2)
     open(f'{KEXP}/exp_config.yaml', 'w').write(to_yaml({'name': tag, **cfg}))
+    # Kaggle CLI HANYA upload code_file -> config di-embed ke script.py
+    # via marker (template: kaggle_exp/script_template.py + repo backup).
+    tpl = f'{KEXP}/script_template.py'
+    if not os.path.exists(tpl):
+        tpl = f'{WPC}/scripts/kaggle_exp_script_template.py'
+    src = open(tpl).read()
+    marker = "EXP_CONFIG_RAW = '''___EXP_CONFIG___'''"
+    assert marker in src, f'marker config tidak ada di {tpl}'
+    yml = to_yaml({'name': tag, **cfg})
+    src = src.replace(marker, "EXP_CONFIG_RAW = '''\n" + yml + "'''")
+    open(f'{KEXP}/script.py', 'w').write(src)
     rc, out = kaggle('kernels', 'push', '-p', KEXP,
                      '--accelerator', 'NvidiaTeslaT4')
     print(out.strip().splitlines()[-1] if out.strip() else f'rc={rc}')
