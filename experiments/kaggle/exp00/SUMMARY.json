@@ -1,0 +1,18 @@
+{
+  "winner": "m_b16",
+  "pose_map50": 0.8445,
+  "box_map50": 0.8912,
+  "baseline_molab_exp00_pose_map50": 0.8338,
+  "epochs": 30,
+  "imgsz": 640,
+  "seed": 42,
+  "split": {
+    "train": 6231,
+    "val": 650,
+    "test": 329
+  },
+  "gpu": "GPU 0: Tesla T4 (UUID: GPU-f37d0d49-03a1-69e4-1832-a13d583b09e8)\nGPU 1: Tesla T4 (UUID: GPU-1c9ac50e-1a40-363a-ec0d-082ae6d1a48d)",
+  "torch": "2.11.0+cu128",
+  "ultralytics": "8.4.188",
+  "durasi_detik": 5292.8
+}

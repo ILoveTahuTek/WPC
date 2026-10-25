@@ -9,3 +9,9 @@
 ## exp01_aug_flip — 2026-10-25 05:03:32
 - fliplr 0.5 dgn flip_idx identitas (terverifikasi empiris) — augmentasi valid
 - config: `{"name": "exp01_aug_flip", "epochs": 30, "imgsz": 640, "batch": 96, "patience": 30, "cache": "ram", "workers": 8, "seed": 42, "fliplr": 0.5}`
+
+## exp00_kaggle_m_b16 (baseline) — 2026-10-25 10:53:33
+- konversi v2 3 sumber + train yolo26m-pose 30ep T4x2 DDP
+- pose mAP50 **0.8445**, box 0.8912, winner m_b16
+- durasi 5292.8s | gpu: GPU 0: Tesla T4 (UUID: GPU-f37d0d49-03a1-69e4-1832-a13d583b09e8)
+GPU 1: Tesla T4

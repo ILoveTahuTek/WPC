@@ -75,7 +75,16 @@ def wait_done(max_s=3.5 * 3600):
 def list_files(c):
     req = ApiListKernelFilesRequest()
     req.user_name, req.kernel_slug, req.page_size = OWNER, SLUG, 200
-    r = c.list_kernel_files(req)
+    for attempt in range(1, 7):
+        try:
+            r = c.list_kernel_files(req)
+            break
+        except Exception as e:
+            wait = 30 * attempt
+            log(f'list_files 429/err ({type(e).__name__}) — tunggu {wait}s')
+            time.sleep(wait)
+    else:
+        raise RuntimeError('list_kernel_files gagal setelah 6 percobaan')
     files = [(f.name, f.size) for f in (r.files or [])]
     tok = r.next_page_token
     while tok:
@@ -86,7 +95,7 @@ def list_files(c):
     return files
 
 
-def fetch(c, path, dest, tries=4):
+def fetch(c, path, dest, tries=6):
     for i in range(1, tries + 1):
         try:
             req = ApiDownloadKernelOutputRequest()
@@ -104,31 +113,22 @@ def fetch(c, path, dest, tries=4):
                         f.write(chunk)
                         n += len(chunk)
             log(f'  OK {path} -> {dest} ({n:,} B)')
+            time.sleep(3)
             return n
         except Exception as e:
-            log(f'  retry{i} {path}: {type(e).__name__} {str(e)[:150]}')
-            time.sleep(10 * i)
+            msg = str(e)[:120]
+            if '404' in msg or 'Not Found' in msg:
+                log(f'  {path}: tidak ada (skip)')
+                return 0
+            log(f'  retry{i} {path}: {type(e).__name__} {msg}')
+            time.sleep(20 * i)
     log(f'  GAGAL total {path}')
     return 0
 
 
 def pick_files(files):
-    """Pilih file kecil + best.pt; skip dataset sibi_v2_49cls/ & runs_v2 besar."""
-    keep = []
-    for name, size in files:
-        if name.startswith('sibi_v2_49cls/'):
-            continue
-        if name == 'SUMMARY.json':
-            keep.append((name, size))
-        elif name.startswith('best_') and name.endswith('.pt'):
-            keep.append((name, size))
-        elif name.startswith('train_') and name.endswith('.log'):
-            keep.append((name, size))
-        elif name.startswith('runs_v2/') and (
-                name.endswith('/results.csv') or name.endswith('/args.yaml')
-                or name.endswith('results.png')):
-            keep.append((name, size))
-    return keep
+    """Tidak dipakai lagi (listing 429 utk 7rb+ file dataset) — lihat main."""
+    return []
 
 
 def git_commit(msg):
@@ -155,21 +155,11 @@ def main():
         log('WARNING: status bukan COMPLETE — lanjut cek output anyway')
 
     c = client()
-    files = list_files(c)
-    log(f'output files: {len(files)}; total {sum(s for _, s in files):,} B')
-    if not files:
-        log('TIDAK ADA OUTPUT — stop.')
-        return 1
-    keep = pick_files(files)
-    log(f'dipilih {len(keep)} file: {keep[:10]} ...')
-    got = {}
-    for name, size in keep:
-        dest = os.path.join(OUT, name)
-        got[name] = fetch(c, name, dest)
-
-    # --- SUMMARY ---
+    # TANPA list_kernel_files (7rb+ file dataset -> 429). Unduh langsung
+    # nama yang diketahui: SUMMARY.json -> winner -> best/log/args.
+    os.makedirs(OUT, exist_ok=True)
     sp = os.path.join(OUT, 'SUMMARY.json')
-    if not os.path.exists(sp):
+    if fetch(c, 'SUMMARY.json', sp) == 0:
         log('SUMMARY.json tidak terunduh — stop.')
         return 1
     summ = json.load(open(sp))
@@ -177,6 +167,16 @@ def main():
     won = summ.get('winner', '?')
     pose = summ.get('pose_map50')
     box = summ.get('box_map50')
+    got = {'SUMMARY.json': os.path.getsize(sp)}
+    targets = [f'best_{won}.pt', f'runs_v2/{won}/results.csv',
+               f'runs_v2/{won}/args.yaml']
+    for nm in ('m_b16', 's_b16', 'm_b8_1gpu', 's_b8_1gpu'):
+        targets.append(f'train_{nm}.log')
+    for name in targets:
+        dest = os.path.join(OUT, name)
+        n = fetch(c, name, dest)
+        if n:
+            got[name] = n
 
     # --- record baseline ---
     cfg = summ.get('config', {})
