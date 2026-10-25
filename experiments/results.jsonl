@@ -1,0 +1,1 @@
+{"tag": "exp00_baseline_v2", "rationale": "baseline v2: ultralytics default 30 epoch (pembanding)", "config": {"name": "exp00_baseline_v2", "epochs": 30, "imgsz": 640, "batch": 96, "patience": 30, "cache": "ram", "workers": 8, "seed": 42}, "pose_map50": 0.8338, "box_map50": 0.8814, "kept": true, "duration_s": 960, "ts": "2026-10-25 05:03:30"}
