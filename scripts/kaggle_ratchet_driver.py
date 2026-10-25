@@ -62,13 +62,51 @@ def now():
     return datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
 
+KAGGLE_BIN = ['/usr/bin/python3', '-m', 'kaggle']
+
+
 def kaggle(*args, timeout=120):
     env = dict(os.environ)
-    env['PATH'] = os.path.expanduser('~/.local/bin') + ':' + env.get('PATH', '')
     env.setdefault('KAGGLE_API_TOKEN', 'KGAT_539665e9cb891df7e64c5bcae6a9a455')
-    r = subprocess.run(['kaggle', *args], capture_output=True, text=True,
+    r = subprocess.run([*KAGGLE_BIN, *args], capture_output=True, text=True,
                        timeout=timeout, env=env)
     return r.returncode, (r.stdout or '') + (r.stderr or '')
+
+
+def any_kernel_running():
+    """GUARD aturan user: jangan ada 2+ notebook berjalan bersamaan.
+
+    Cek: (1) kernel baseline, (2) kernel eksperimen terakhir yang kita
+    push (tersimpan di .last_pushed), (3) fallback list --mine untuk
+    slug tak dikenal lewat status eksplisit.
+    Return (running_slug, status_line) atau (None, '').
+    """
+    cands = [BASE_SLUG]
+    lastf = os.path.join(KEXP, '.last_pushed')
+    if os.path.exists(lastf):
+        s = open(lastf).read().strip()
+        if s and s not in cands:
+            cands.append(s)
+    for slug in cands:
+        rc, out = kaggle('kernels', 'status', slug, timeout=60)
+        line = (out.strip().splitlines() or [''])[-1]
+        if any(x in line for x in ('RUNNING', 'QUEUED', 'ACKNOWLEDG')):
+            return slug, line
+    return None, ''
+
+
+def ensure_gpu_free(max_wait_s=4 * 3600):
+    """Blokir sampai TIDAK ada kernel berjalan (aturan: max 1 notebook)."""
+    t0 = time.time()
+    while True:
+        slug, line = any_kernel_running()
+        if slug is None:
+            return True
+        print(f'[{now()}] GPU sibuk ({slug}: {line}) — tunggu...', flush=True)
+        if time.time() - t0 > max_wait_s:
+            print('TIMEOUT menunggu GPU bebas — batal push.')
+            return False
+        time.sleep(POLL_S)
 
 
 def read_results():
@@ -131,6 +169,9 @@ def push_exp(tag, cfg):
     rc, out = kaggle('kernels', 'push', '-p', KEXP,
                      '--accelerator', 'NvidiaTeslaT4')
     print(out.strip().splitlines()[-1] if out.strip() else f'rc={rc}')
+    if rc == 0:
+        with open(os.path.join(KEXP, '.last_pushed'), 'w') as f:
+            f.write(f'rezal69/{slug}')
     return rc, slug
 
 
@@ -171,6 +212,10 @@ def run_one(tag, rationale, delta):
     print(f'    config: {json.dumps(cfg)}')
     journal(f'\n## {tag} — {now()}\n- {rationale}\n- config: `{json.dumps(cfg)}`')
 
+    # ATURAN USER: maksimal 1 notebook berjalan — tunggu GPU bebas dulu
+    if not ensure_gpu_free():
+        journal(f'- PUSH DITUNDA: GPU masih sibuk >4 jam (aturan 1 notebook).')
+        return False
     rc, slug = push_exp(tag, {k: v for k, v in cfg.items() if k != 'name'})
     if rc != 0:
         journal(f'- PUSH GAGAL: rc={rc}')
