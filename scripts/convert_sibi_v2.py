@@ -84,12 +84,13 @@ def _init_worker(model_path):
 
     _worker['lm_high'] = _mk(0.4)
     _worker['lm_low'] = _mk(0.25)
+    _worker['lm_vlow'] = _mk(0.1)
 
 
-def _detect(arr, low=False):
-    """Deteksi tangan. low=True pakai conf .25. Return list [(x,y),...]."""
+def _detect(arr, level=0):
+    """Deteksi tangan. level: 0=conf .4, 1=conf .25, 2=conf .1 (utk tangan terkatup)."""
     mp = _worker['pkg']
-    landmarker = _worker['lm_low'] if low else _worker['lm_high']
+    landmarker = (_worker['lm_vlow'], _worker['lm_low'], _worker['lm_high'])[min(level, 2)]
     mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=arr)
     res = landmarker.detect(mp_img)
     return [[(lm.x, lm.y) for lm in lms] for lms in res.hand_landmarks]
@@ -119,12 +120,84 @@ def _clahe(arr):
     return cv2.cvtColor(cv2.merge([l, a, b]), cv2.COLOR_LAB2RGB)
 
 
+def _hull(kpts):
+    xs = [p[0] for p in kpts]
+    ys = [p[1] for p in kpts]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _containment(hull, box):
+    """Fraksi area hull yang berada di dalam box."""
+    ix0, iy0 = max(hull[0], box[0]), max(hull[1], box[1])
+    ix1, iy1 = min(hull[2], box[2]), min(hull[3], box[3])
+    if ix1 <= ix0 or iy1 <= iy0:
+        return 0.0
+    inter = (ix1 - ix0) * (iy1 - iy0)
+    area = max((hull[2] - hull[0]) * (hull[3] - hull[1]), 1e-9)
+    return inter / area
+
+
+def _select_hands(hands, box):
+    """Pilihan tangan utk gambar Roboflow (bbox label).
+
+    Box ketat (area < 0.2, satu tangan): IoU >= 0.2 vs label box.
+    Box besar (area >= 0.2, gesture dua tangan / kata): containment >= 0.7 —
+    IoU individual mustahil tinggi utk box yang menaungi dua tangan.
+    Buang hull sliver/ghost (luas < 0.3% gambar atau keluar frame).
+
+    Return ('multi', [k1, k2]) | ('single', k) | None."""
+    if not hands:
+        return None
+    in_frame = []
+    for k in hands:
+        hull = _hull(k)
+        area = (hull[2] - hull[0]) * (hull[3] - hull[1])
+        out = hull[0] < -0.02 or hull[1] < -0.02 or hull[2] > 1.02 or hull[3] > 1.02
+        if not out and area >= 0.003:
+            in_frame.append(k)
+    if not in_frame:
+        return None
+    box_area = (box[2] - box[0]) * (box[3] - box[1])
+
+    if box_area >= 0.2:
+        # gesture skala besar (kata dua tangan): kontainment
+        cand = [( _containment(_hull(k), box), k) for k in in_frame]
+        cand.sort(key=lambda t: t[0], reverse=True)
+        good = [(c, k) for c, k in cand if c >= 0.7]
+        if not good:
+            return None
+        if len(good) >= 2:
+            union_pts = [p for k in (good[0][1], good[1][1]) for p in k]
+            union = _hull(union_pts)
+            if _iou_hand_box_raw(union, box) >= 0.25:
+                return ('multi', [good[0][1], good[1][1]])
+        return ('single', good[0][1])
+
+    best = max(in_frame, key=lambda k: _iou_hand_box(k, box))
+    if _iou_hand_box(best, box) >= 0.2:
+        return ('single', best)
+    return None
+
+
+def _iou_hand_box_raw(hull, box):
+    hx0, hy0, hx1, hy1 = hull
+    ix0, iy0 = max(hx0, box[0]), max(hy0, box[1])
+    ix1, iy1 = min(hx1, box[2]), min(hy1, box[3])
+    if ix1 <= ix0 or iy1 <= iy0:
+        return 0.0
+    inter = (ix1 - ix0) * (iy1 - iy0)
+    a = (hx1 - hx0) * (hy1 - hy0)
+    b = (box[2] - box[0]) * (box[3] - box[1])
+    return inter / (a + b - inter + 1e-9)
+
+
 def _process_one(job):
-    """Semua attempt dijalankan pada gambar RESIZED (<=1024) yang juga akan disimpan."""
+    """Semua attempt dijalankan pada gambar RESIZED (<=1024) yang juga akan disimpan.
+    Dukung gesture dua tangan (kelas kata): return 'hands' list 1-2 entri."""
     from PIL import Image
     import numpy as np
-    _worker.setdefault('model_path', job.get('model_path'))
-    out = {**job, 'ok': False, 'reason': '', 'kpts': None}
+    out = {**job, 'ok': False, 'reason': '', 'kpts': None, 'hands': None,
+           'n_hands': 0}
     tmp = job['tmp']
     try:
         im = Image.open(job['src']).convert('RGB')
@@ -136,19 +209,14 @@ def _process_one(job):
         im.save(tmp, 'JPEG', quality=92)
         arr = np.asarray(im)
         W, H = float(w), float(h)
-        box = job.get('box')  # None utk Kaggle; (x0,y0,x1,y1) normalized utk Roboflow
+        box = job.get('box')
 
         hands = _detect(arr)  # attempt 1: full, conf .4
-        chosen = None
-        if hands and box:
-            best = max(hands, key=lambda k: _iou_hand_box(k, box))
-            if _iou_hand_box(best, box) >= 0.2:
-                chosen = best
-        elif hands:
-            chosen = hands[0]
+        sel = _select_hands(hands, box) if box is not None else \
+            (('single', hands[0]) if hands else None)
 
-        if chosen is None and box is not None:
-            # attempt 2: crop sekitar bbox (margin 30%), conf .3
+        if sel is None and box is not None:
+            # attempt 2: crop sekitar bbox (margin 30%), conf .25
             bx0, by0, bx1, by1 = box
             mx, my = 0.30 * (bx1 - bx0), 0.30 * (by1 - by0)
             cx0 = max(0.0, bx0 - mx); cy0 = max(0.0, by0 - my)
@@ -158,7 +226,7 @@ def _process_one(job):
             crop = arr[py0:py1, px0:px1]
             cw, ch = crop.shape[1], crop.shape[0]
             if cw >= 24 and ch >= 24:
-                hands2 = _detect(crop, low=True)
+                hands2 = _detect(crop, level=1)
                 if not hands2:
                     # attempt 3: crop + upscale + CLAHE, conf .25
                     import cv2
@@ -166,22 +234,39 @@ def _process_one(job):
                     scale = max(1.0, target / max(cw, ch))
                     big = cv2.resize(crop, (int(cw * scale), int(ch * scale)),
                                      interpolation=cv2.INTER_CUBIC)
-                    hands2 = _detect(_clahe(big), low=True)
+                    hands2 = _detect(_clahe(big), level=1)
                 if hands2:
-                    cand = max(hands2, key=lambda k: _iou_hand_box(k, (0, 0, 1, 1)))
-                    chosen = [((x * (cw - 1) + px0) / W, (y * (ch - 1) + py0) / H)
-                              for x, y in cand]
-        elif chosen is None:
+                    def unmap(k):
+                        return [((x * (cw - 1) + px0) / W, (y * (ch - 1) + py0) / H)
+                                for x, y in k]
+                    sel = _select_hands([unmap(k) for k in hands2], box)
+                    if sel is None and len(hands2) == 1:
+                        sel = ('single', unmap(hands2[0]))
+        if sel is None and box is not None:
+            # attempt 4: gambar penuh conf 0.1 (tangan terkatup/kata dua tangan;
+            # gerbang IoU vs bbox label menyaring deteksi bayangan)
+            hands3 = _detect(arr, level=2)
+            sel = _select_hands(hands3, box)
+        elif sel is None:
             # Kaggle tanpa bbox: retry conf rendah + CLAHE
-            hands2 = _detect(_clahe(arr), low=True)
+            hands2 = _detect(_clahe(arr), level=1)
             if hands2:
-                chosen = hands2[0]
+                sel = ('single', hands2[0])
 
-        if chosen is None:
-            out['reason'] = 'tangan tidak terdeteksi (3 attempt)'
+        if sel is None:
+            out['reason'] = 'tangan tidak terdeteksi (4 attempt)'
             return out
-        kpts = [(min(max(x, 0.0), 1.0), min(max(y, 0.0), 1.0)) for x, y in chosen]
-        out['kpts'] = kpts
+        mode, payload = sel
+        if mode == 'multi':
+            clamp = lambda k: [(min(max(x, 0.0), 1.0), min(max(y, 0.0), 1.0))
+                               for x, y in k]
+            out['hands'] = [clamp(k) for k in payload]
+            out['kpts'] = out['hands'][0]
+        else:
+            out['kpts'] = [(min(max(x, 0.0), 1.0), min(max(y, 0.0), 1.0))
+                           for x, y in payload]
+            out['hands'] = [out['kpts']]
+        out['n_hands'] = len(out['hands'])
         out['ok'] = True
     except Exception as e:  # noqa: BLE001
         out['reason'] = f'{type(e).__name__}: {e}'
@@ -198,14 +283,18 @@ def hull_bbox(kpts, pad=0.08):
             min(1.0, x1 + pw), min(1.0, y1 + ph))
 
 
-def write_label(path, cls, box, kpts):
-    x0, y0, x1, y1 = box
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    bw, bh = x1 - x0, y1 - y0
-    parts = [str(cls), f'{cx:.6f}', f'{cy:.6f}', f'{bw:.6f}', f'{bh:.6f}']
-    for x, y in kpts:
-        parts += [f'{x:.6f}', f'{y:.6f}', '2']
-    Path(path).write_text(' '.join(parts) + '\n')
+def write_label(path, objects):
+    """objects = list of (cls, box, kpts). Satu baris per objek (dukung 2 tangan)."""
+    lines = []
+    for cls, box, kpts in objects:
+        x0, y0, x1, y1 = box
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        bw, bh = x1 - x0, y1 - y0
+        parts = [str(cls), f'{cx:.6f}', f'{cy:.6f}', f'{bw:.6f}', f'{bh:.6f}']
+        for x, y in kpts:
+            parts += [f'{x:.6f}', f'{y:.6f}', '2']
+        lines.append(' '.join(parts))
+    Path(path).write_text('\n'.join(lines) + '\n')
 
 
 def draw_preview(img_path, label_path, out_path):
@@ -482,17 +571,23 @@ def main():
     # ==== tulis split resmi ====
     counts = {'train': 0, 'val': 0, 'test': 0}
     per_cls = {}
+    n_objects = 0
     for r in ok:
         split = 'test' if r['split'] == 'test' else ('val' if r['split'] == 'valid' else 'train')
         stem = Path(r['tmp']).stem
         os.replace(r['tmp'], out / 'images' / split / f'{stem}.jpg')
-        if r['box'] is not None:
-            box = r['box']
-        else:
-            box = hull_bbox(r['kpts'])
-        write_label(out / 'labels' / split / f'{stem}.txt', r['cls'], box, r['kpts'])
+        objects = []
+        for kpts in r['hands']:
+            if r['box'] is not None and len(r['hands']) == 1:
+                box = r['box']            # bbox human-label utk objek satu tangan
+            else:
+                box = hull_bbox(kpts)     # multi-tangan: bbox per-tangan dari kpt
+            objects.append((r['cls'], box, kpts))
+        write_label(out / 'labels' / split / f'{stem}.txt', objects)
         counts[split] += 1
         per_cls.setdefault(r['cls'], {'train': 0, 'val': 0, 'test': 0})[split] += 1
+        n_objects += len(objects)
+    n_multi = sum(1 for r in ok if r.get('n_hands', 1) >= 2)
     for f in tmp_dir.iterdir():
         f.unlink(missing_ok=True)
     tmp_dir.rmdir()
@@ -514,26 +609,28 @@ def main():
     bad_field = bad_range = 0
     for split in ('train', 'val', 'test'):
         for lf in (out / 'labels' / split).glob('*.txt'):
-            p = lf.read_text().split()
-            if len(p) != 68:
-                bad_field += 1
-                continue
-            cls = int(p[0])
-            if cls < 0 or cls >= len(names):
-                bad_field += 1
-                continue
-            cx, cy, bw, bh = (float(t) for t in p[1:5])
-            coords = [cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2]
-            coords += [float(p[5 + 3 * i]) for i in range(21)]
-            coords += [float(p[6 + 3 * i]) for i in range(21)]
-            if any(c < -0.001 or c > 1.001 for c in coords):
-                bad_range += 1
+            for p_raw in lf.read_text().strip().splitlines():
+                p = p_raw.split()
+                if len(p) != 68:
+                    bad_field += 1
+                    continue
+                cls = int(p[0])
+                if cls < 0 or cls >= len(names):
+                    bad_field += 1
+                    continue
+                cx, cy, bw, bh = (float(t) for t in p[1:5])
+                coords = [cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2]
+                coords += [float(p[5 + 3 * i]) for i in range(21)]
+                coords += [float(p[6 + 3 * i]) for i in range(21)]
+                if any(c < -0.001 or c > 1.001 for c in coords):
+                    bad_range += 1
     log(f'  label bermasalah: field={bad_field} range={bad_range}')
 
     report = {
         'total_ditemukan': len(items), 'roboflow': len(rf_items), 'kaggle': len(kg_items),
         'duplikat_md5_dibuang': n_dupe, 'leak_guard_dibuang': n_leak,
         'mediapipe_ok': len(ok), 'mediapipe_gagal': len(fail),
+        'objek_multi_tangan': n_multi, 'total_objek': n_objects,
         'split': counts, 'flip_idx': flip_idx, 'flip_identity': flip_identity,
         'per_kelas': per_cls, 'nama_kelas': names,
         'gagal_detail': {f"{r['tag']}/{names[r['cls']]}": r['reason'] for r in fail[:100]},
