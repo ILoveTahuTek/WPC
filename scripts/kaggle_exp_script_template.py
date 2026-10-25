@@ -61,6 +61,16 @@ SRC = find_src()
 DS = f'{SRC}/sibi_v2_49cls'
 print('SRC:', SRC)
 
+# FIX: data.yaml hasil konversi punya 'path:' ABSOLUT (/kaggle/working/...)
+# yang tidak valid saat dataset di-mount read-only di /kaggle/input/...
+# -> tulis yaml patched di /kaggle/working menunjuk DS aktual.
+import re as _re  # noqa: E402
+_dyt = open(f'{DS}/data.yaml').read()
+_dyt = _re.sub(r'(?m)^path:.*$', f'path: {DS}', _dyt)
+DATA_PATCHED = f'{W}/data_exp.yaml'
+open(DATA_PATCHED, 'w').write(_dyt)
+print('data.yaml patched ->', DATA_PATCHED)
+
 # trainer + baseline model dari output baseline (read-only mount)
 shutil.copy(f'{SRC}/WPC/scripts/train_sibi_v2.py', f'{W}/train_sibi_v2.py')
 sh(f"sed -i \"s#project='/marimo/runs_v2'#project='{W}/runs_v2'#\" "
@@ -102,7 +112,7 @@ BATCH = FULL.pop('batch', 16)
 
 # ---------- 4. train + fallback OOM ----------
 step(f'Training {EXP} (m -> s on OOM; DDP -> 1 GPU)')
-DATA = f'{DS}/data.yaml'
+DATA = DATA_PATCHED
 DEV = '0,1' if NGPU >= 2 else '0'
 
 
