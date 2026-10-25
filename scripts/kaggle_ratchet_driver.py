@@ -279,7 +279,8 @@ def record_result(tag, rationale, cfg, slug, final_status):
     if tag in {r['tag'] for r in read_results()}:
         print(f'{tag} sudah terekam — skip (idempoten)')
         return False
-    summ = pull_summary(f'rezal69/{slug}', f'/home/z/my-project/exp_out/{tag}')
+    full = slug if '/' in slug else f'rezal69/{slug}'
+    summ = pull_summary(full, f'/home/z/my-project/exp_out/{tag}')
     pose = summ.get('pose_map50') if summ else None
     box = summ.get('box_map50') if summ else None
     if pose is None:
