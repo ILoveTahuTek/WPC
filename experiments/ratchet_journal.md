@@ -15,3 +15,7 @@
 - pose mAP50 **0.8445**, box 0.8912, winner m_b16
 - durasi 5292.8s | gpu: GPU 0: Tesla T4 (UUID: GPU-f37d0d49-03a1-69e4-1832-a13d583b09e8)
 GPU 1: Tesla T4
+
+## exp01_aug_flip — 2026-10-25 10:53:57
+- fliplr 0.5 dgn flip_idx identitas (terverifikasi)
+- config: `{"name": "exp01_aug_flip", "fliplr": 0.5}`
