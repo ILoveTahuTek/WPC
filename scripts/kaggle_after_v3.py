@@ -143,6 +143,12 @@ def git_commit(msg):
 
 def main():
     log('=== MULAI after_v3: tunggu baseline selesai ===')
+    # RE-ENTRANCY: kalau baseline sudah terekam, jangan ulangi apa pun
+    if os.path.exists(RESULTS):
+        for line in open(RESULTS):
+            if 'exp00_kaggle_' in line:
+                log('baseline sudah terekam di results — exit (idempoten)')
+                return 0
     final = wait_done()
     log(f'FINAL: {final}')
     if 'COMPLETE' not in final and 'COMPLETE' not in kstatus().upper():
@@ -218,14 +224,11 @@ def main():
                f'weights+summary+log; pembanding molab 0.8338')
     log('repo updated (commit+push).')
 
-    # --- launch ratchet exp01+exp02 (driver punya guard 1-notebook) ---
-    log('launch ratchet driver run 2 (exp01_aug_flip, exp02_aug_low)')
-    subprocess.Popen(
-        ['setsid', '/usr/bin/python3',
-         f'{WPC}/scripts/kaggle_ratchet_driver.py', 'run', '2'],
-        stdout=open('/home/z/my-project/scripts/ratchet_kaggle.log', 'ab'),
-        stderr=subprocess.STDOUT, start_new_session=True)
-    log('=== SELESAI after_v3 — ratchet berjalan di background ===')
+    # CATATAN: ratchet exp01+02 TIDAK di-launch dari sini — proses background
+    # tidak survive antar-pesan di environment ini. Agent menjalankan driver
+    # lewat subcommand diskrit: `kaggle_ratchet_driver.py push exp01_aug_flip`
+    # lalu `record exp01_aug_flip` saat kernel selesai (crash-safe).
+    log('=== SELESAI after_v3 — baseline terekam; exp01 menunggu push manual ===')
     return 0
 
 

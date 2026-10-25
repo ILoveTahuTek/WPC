@@ -190,6 +190,33 @@ def wait_kernel(slug, max_s=4 * 3600):
 
 def pull_summary(slug, outdir):
     os.makedirs(outdir, exist_ok=True)
+    owner, kslug = slug.split('/')
+    # Jalur 1: per-file via kagglesdk (hemat disk — skip best.pt/dataset)
+    try:
+        os.environ.setdefault('KAGGLE_API_TOKEN',
+                              'KGAT_539665e9cb891df7e64c5bcae6a9a455')
+        from kagglesdk.kaggle_http_client import KaggleHttpClient
+        from kagglesdk.kernels.services.kernels_api_service import (
+            ApiDownloadKernelOutputRequest, KernelsApiClient)
+        c = KernelsApiClient(KaggleHttpClient(
+            api_token=os.environ['KAGGLE_API_TOKEN']))
+        req = ApiDownloadKernelOutputRequest()
+        req.owner_slug, req.kernel_slug, req.file_path = \
+            owner, kslug, 'SUMMARY.json'
+        red = c.download_kernel_output(req)
+        url = getattr(red, 'url', None)
+        if url:
+            import requests as _rq
+            with _rq.get(url, stream=True, timeout=600) as r:
+                r.raise_for_status()
+                p = os.path.join(outdir, 'SUMMARY.json')
+                with open(p, 'wb') as f:
+                    for ch in r.iter_content(1 << 20):
+                        f.write(ch)
+            return json.load(open(p))
+    except Exception as e:
+        print(f'  per-file pull gagal ({type(e).__name__}), fallback CLI')
+    # Jalur 2: fallback CLI (unduh semua output)
     rc, out = kaggle('kernels', 'output', slug, '-p', outdir, timeout=600)
     if rc != 0:
         return None
@@ -210,40 +237,57 @@ def run_one(tag, rationale, delta):
     cfg = {'name': tag, **cfg}
     print(f'\n=== {tag}: {rationale}')
     print(f'    config: {json.dumps(cfg)}')
-    journal(f'\n## {tag} — {now()}\n- {rationale}\n- config: `{json.dumps(cfg)}`')
 
+    rc, slug = push_only(tag, rationale, cfg)
+    if rc != 0:
+        return False
+    final = wait_kernel(f'rezal69/{slug}')
+    return record_result(tag, rationale, cfg, slug, final)
+
+
+def push_only(tag, rationale, cfg):
+    """Langkah diskrit 1: guard 1-notebook + push kernel exp."""
+    journal(f'\n## {tag} — {now()}\n- {rationale}\n- config: `{json.dumps(cfg)}`')
     # ATURAN USER: maksimal 1 notebook berjalan — tunggu GPU bebas dulu
     if not ensure_gpu_free():
-        journal(f'- PUSH DITUNDA: GPU masih sibuk >4 jam (aturan 1 notebook).')
-        return False
+        journal('- PUSH DITUNDA: GPU masih sibuk >4 jam (aturan 1 notebook).')
+        print('PUSH DITUNDA (GPU sibuk)')
+        return 3, None
     rc, slug = push_exp(tag, {k: v for k, v in cfg.items() if k != 'name'})
     if rc != 0:
         journal(f'- PUSH GAGAL: rc={rc}')
-        print('    PUSH GAGAL')
-        return False
-    final = wait_kernel(f'rezal69/{slug}')
-    summ = pull_summary(f'rezal69/{slug}', f'/home/z/my-project/exp_out/{tag}')
+        print('PUSH GAGAL')
+    else:
+        print(f'PUSHED rezal69/{slug}')
+    return rc, slug
 
+
+def record_result(tag, rationale, cfg, slug, final_status):
+    """Langkah diskrit 2: pull summary + verdict KEEP/REVERT + commit.
+    Idempoten: tag yang sudah ada di results TIDAK diproses ulang."""
+    if tag in {r['tag'] for r in read_results()}:
+        print(f'{tag} sudah terekam — skip (idempoten)')
+        return False
+    summ = pull_summary(f'rezal69/{slug}', f'/home/z/my-project/exp_out/{tag}')
     pose = summ.get('pose_map50') if summ else None
     box = summ.get('box_map50') if summ else None
     if pose is None:
-        print(f'    GAGAL/NA — final: {final}')
-        journal(f'- HASIL: GAGAL ({final}) — revert.')
+        print(f'GAGAL/NA — final: {final_status}')
+        journal(f'- HASIL: GAGAL ({final_status}) — revert.')
         append_result({'tag': tag, 'rationale': rationale, 'config': cfg,
                        'pose_map50': None, 'kept': False, 'ts': now(),
-                       'kernel': slug, 'final_status': final})
-        git_commit(f'ratchet-kaggle REVERT {tag}: GAGAL ({final})')
+                       'kernel': slug, 'final_status': final_status})
+        git_commit(f'ratchet-kaggle REVERT {tag}: GAGAL ({final_status})')
         return False
-
+    cur_score, _ = best_so_far()
     base_txt = (f'(best {cur_score:.4f})' if cur_score is not None
                 else '(baseline baru)')
     improved = cur_score is None or pose > cur_score + EPS
-    print(f'    pose mAP50={pose:.4f} box={box:.4f} '
-          f'-> {"KEEP" if improved else "REVERT"} {base_txt}')
-    row = {'tag': tag, 'rationale': rationale, 'config': cfg,
-           'pose_map50': pose, 'box_map50': box, 'kept': improved,
-           'ts': now(), 'kernel': slug, 'winner': summ.get('winner')}
-    append_result(row)
+    print(f'pose mAP50={pose:.4f} box={box:.4f} -> '
+          f'{"KEEP" if improved else "REVERT"} {base_txt}')
+    append_result({'tag': tag, 'rationale': rationale, 'config': cfg,
+                   'pose_map50': pose, 'box_map50': box, 'kept': improved,
+                   'ts': now(), 'kernel': slug, 'winner': summ.get('winner')})
     if improved:
         open(BEST_CFG, 'w').write(to_yaml(cfg))
         git_commit(f'ratchet-kaggle KEEP {tag}: pose mAP50 {pose:.4f} '
@@ -258,6 +302,13 @@ def run_one(tag, rationale, delta):
     return improved
 
 
+def find_proposal(tag):
+    for t, rationale, delta in PROPOSALS:
+        if t == tag:
+            return rationale, delta
+    return None, None
+
+
 def main():
     if sys.argv[1:] and sys.argv[1] == 'status':
         for r in read_results():
@@ -270,6 +321,35 @@ def main():
         rc, out = kaggle('kernels', 'status', BASE_SLUG)
         print(out)
         return 0
+    if sys.argv[1:] and sys.argv[1] == 'push':
+        tag = sys.argv[2]
+        done = {r['tag'] for r in read_results()}
+        if tag in done:
+            print(f'{tag} sudah terekam — skip push')
+            return 0
+        rationale, delta = find_proposal(tag)
+        assert rationale, f'{tag} tidak ada di PROPOSALS'
+        cur_row = best_so_far()[1]
+        prev = dict(cur_row['config']) if cur_row else dict(DEFAULTS)
+        for k in ('name', 'device', 'winner'):
+            prev.pop(k, None)
+        cfg = {k: v for k, v in prev.items() if k in DEFAULTS or k in delta}
+        cfg.update(delta)
+        cfg = {'name': tag, **cfg}
+        print(f'config: {json.dumps(cfg)}')
+        rc, _ = push_only(tag, rationale, cfg)
+        return 0 if rc == 0 else 1
+    if sys.argv[1:] and sys.argv[1] == 'record':
+        tag = sys.argv[2]
+        rationale, _ = find_proposal(tag)
+        assert rationale, f'{tag} tidak ada di PROPOSALS'
+        slug = open(os.path.join(KEXP, '.last_pushed')).read().strip()
+        final = kaggle('kernels', 'status', slug, timeout=60)[1]
+        line = (final.strip().splitlines() or [''])[-1]
+        cfg = {'name': tag}
+        cfg.update({k: v for k, v in dict(DEFAULTS).items()})
+        # config sebenarnya diambil dari SUMMARY.json saat record_result
+        return 0 if record_result(tag, rationale, cfg, slug, line) else 1
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 1
     done = {r['tag'] for r in read_results()}
     for tag, rationale, delta in PROPOSALS:
