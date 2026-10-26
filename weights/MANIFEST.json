@@ -1,8 +1,8 @@
 {
  "juara": {
-  "tag": "exp03_mosaic_low",
-  "pose_map50": 0.8553,
-  "file": "yolo26m_pose_sibi_exp03_mosaic_low_best.pt"
+  "tag": "exp06b_kpt_gain",
+  "pose_map50": 0.8944,
+  "file": "yolo26m_pose_sibi_exp06b_kpt_gain_best.pt"
  },
  "eksperimen": {
   "exp00_kaggle_m_b16": {
@@ -34,6 +34,24 @@
    "best_pt": "best.pt",
    "sha256": "1eb7e3178a7826986f09b8d87c2a3d2780d0f7827749af61cdfcb200d70a5d91",
    "ukuran_bytes": 50555330
+  },
+  "exp05_lr_cos": {
+   "pose_map50": 0.8578,
+   "best_pt": "best.pt",
+   "sha256": "543fd611973b0fead2a7fb977c3db5a182bd79cfb6e7a9c1ad66a9b2bd584692",
+   "ukuran_bytes": 50525698
+  },
+  "exp10_epochs60": {
+   "pose_map50": 0.8888,
+   "best_pt": "best.pt",
+   "sha256": "4a4b661693949578efffd32a15c34b904bba8deb98fa2ae65114d7dbb6443af0",
+   "ukuran_bytes": 50532034
+  },
+  "exp06b_kpt_gain": {
+   "pose_map50": 0.8944,
+   "best_pt": "best.pt",
+   "sha256": "073ccf71e94bb89425519a746dc0e22a1a04dd826b65c4bb94afa753b0ab3ea0",
+   "ukuran_bytes": 50532034
   }
  }
 }

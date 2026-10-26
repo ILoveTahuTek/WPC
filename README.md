@@ -4,8 +4,8 @@ Model pengenalan isyarat bahasa isyarat Indonesia (SIBI, satu tangan,
 49 kelas) berbasis **YOLO26m-pose** (box + 21 keypoint tangan), dilatih
 dan dioptimalkan otomatis lewat pola *ratchet* di Kaggle T4x2.
 
-**Juara saat ini: pose mAP50 = 0.8553 — `exp03_mosaic_low`**
-Bobot: [`weights/yolo26m_pose_sibi_exp03_mosaic_low_best.pt`](weights/yolo26m_pose_sibi_exp03_mosaic_low_best.pt)
+**Juara saat ini: pose mAP50 = 0.8944 — `exp06b_kpt_gain`**
+Bobot: [`weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt`](weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt)
 
 ## Ringkasan
 
@@ -15,7 +15,7 @@ Bobot: [`weights/yolo26m_pose_sibi_exp03_mosaic_low_best.pt`](weights/yolo26m_po
   driver ratchet lokal: guard 1-notebook, konfigurasi baseline + satu delta
   per eksperimen, verdict otomatis KEEP (delta > best + 0.002) / REVERT,
   semua hasil dicatat terstruktur dan di-commit ke repo ini.
-- **Hasil**: 5 eksperimen dieksekusi; baseline 0.8445 → juara **0.8553**.
+- **Hasil**: 9 eksperimen dieksekusi; baseline 0.8445 → juara **0.8944**.
 
 ## Skorboard Eksperimen
 
@@ -26,12 +26,16 @@ Bobot: [`weights/yolo26m_pose_sibi_exp03_mosaic_low_best.pt`](weights/yolo26m_po
 | exp02_aug_low | aug ringan: degrees 8, translate 0.15, scale 0.6 | 0.8458 | 0.8923 | - | REVERT | rezal69/sibi-exp02-aug-low |
 | exp03_mosaic_low | mosaic 1.0 -> 0.3 + close_mosaic 10 | 0.8553 | 0.8975 | - | KEEP | rezal69/sibi-exp03-mosaic-low |
 | exp04_imgsz800 | imgsz 800 (batch 8 utk T4 16GB — adaptasi dicatat) | 0.8508 | 0.8894 | - | REVERT | rezal69/sibi-exp04-imgsz800 |
+| exp05_lr_cos | lr0 0.004 + cos_lr (fine-tune stabil) | 0.8578 | 0.8983 | - | KEEP | rezal69/sibi-exp05-lr-cos |
+| exp06_kpt_gain | pose gain 16, kpt gain 3 (target pose mAP50) | GAGAL | - | - | REVERT | rezal69/sibi-exp06-kpt-gain |
+| exp10_epochs60 | budget ganda 60 epoch (cek underfit) | 0.8888 | 0.9136 | - | KEEP | rezal69/sibi-exp10-epochs60 |
+| exp06b_kpt_gain | pose gain 16, kobj gain 3 (FIX exp06: kpt bukan arg valid di ultralytics 8.4.188 — yang benar kobj) | 0.8944 | 0.9098 | - | KEEP | rezal69/sibi-exp06b-kpt-gain |
 
 Konfigurasi juara (`configs/current_best_kaggle.yaml`):
 
 ```yaml
-name: exp03_mosaic_low
-epochs: 30
+name: exp06b_kpt_gain
+epochs: 60
 imgsz: 640
 patience: 30
 cache: ram
@@ -39,6 +43,10 @@ workers: 4
 seed: 42
 mosaic: 0.3
 close_mosaic: 10
+lr0: 0.004
+cos_lr: true
+pose: 16.0
+kobj: 3.0
 batch: 16
 ```
 
@@ -133,7 +141,7 @@ python scripts/inference_sibi.py --source 0
 
 # kustomisasi
 python scripts/inference_sibi.py --source foto.jpg \
-    --weights weights/yolo26m_pose_sibi_exp03_mosaic_low_best.pt --conf 0.4 --imgsz 640 --no-kpt
+    --weights weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt --conf 0.4 --imgsz 640 --no-kpt
 ```
 
 Output:
