@@ -62,7 +62,7 @@ def now():
     return datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
 
-KAGGLE_BIN = ['/usr/bin/python3', '-m', 'kaggle']
+KAGGLE_BIN = [sys.executable, '-m', 'kaggle']
 
 
 def kaggle(*args, timeout=120):
