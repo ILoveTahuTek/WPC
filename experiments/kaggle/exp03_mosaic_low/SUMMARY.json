@@ -1,0 +1,23 @@
+{
+  "experiment": "exp03_mosaic_low",
+  "winner": "exp03_mosaic_low_m_b16",
+  "pose_map50": 0.8553,
+  "box_map50": 0.8975,
+  "config": {
+    "name": "exp03_mosaic_low",
+    "epochs": 30,
+    "imgsz": 640,
+    "patience": 30,
+    "cache": "ram",
+    "workers": 4,
+    "seed": 42,
+    "mosaic": 0.3,
+    "close_mosaic": 10,
+    "batch": 16,
+    "device": "0,1"
+  },
+  "gpu": "GPU 0: Tesla T4 (UUID: GPU-b147eee7-1e27-99bb-6255-c8b13bb58e6e)\nGPU 1: Tesla T4 (UUID: GPU-0914217b-3bd9-d01e-a549-e44405d0893d)",
+  "torch": "2.11.0+cu128",
+  "ultralytics": "8.4.188",
+  "durasi_detik": 5537.1
+}

@@ -47,6 +47,9 @@ PROPOSALS = [
      dict(lr0=0.004, cos_lr=True)),
     ('exp06_kpt_gain', 'pose gain 16, kpt gain 3 (target pose mAP50)',
      dict(pose=16.0, kpt=3.0)),
+    ('exp06b_kpt_gain', 'pose gain 16, kobj gain 3 (FIX exp06: kpt bukan '
+     'arg valid di ultralytics 8.4.188 — yang benar kobj)',
+     dict(pose=16.0, kobj=3.0)),
     ('exp07_flip00', 'fliplr 0.0 (kontrol vs exp01)',
      dict(fliplr=0.0)),
     ('exp08_hsv_up', 'hsv_h .02, hsv_s .85, hsv_v .55',

@@ -1,0 +1,24 @@
+{
+  "experiment": "exp02_aug_low",
+  "winner": "exp02_aug_low_m_b16",
+  "pose_map50": 0.8458,
+  "box_map50": 0.8923,
+  "config": {
+    "name": "exp02_aug_low",
+    "epochs": 30,
+    "imgsz": 640,
+    "patience": 30,
+    "cache": "ram",
+    "workers": 4,
+    "seed": 42,
+    "degrees": 8.0,
+    "translate": 0.15,
+    "scale": 0.6,
+    "batch": 16,
+    "device": "0,1"
+  },
+  "gpu": "GPU 0: Tesla T4 (UUID: GPU-8dad0c0d-9654-02a0-9a4f-d2ab618c7b66)\nGPU 1: Tesla T4 (UUID: GPU-4fd11fa2-d14e-4b2e-7919-47976ec19d86)",
+  "torch": "2.11.0+cu128",
+  "ultralytics": "8.4.188",
+  "durasi_detik": 5603.2
+}

@@ -52,11 +52,16 @@ GPU 1: Tesla T4
 - config: `{"name": "exp04_imgsz800", "epochs": 30, "imgsz": 800, "batch": 8, "patience": 30, "cache": "ram", "workers": 4, "seed": 42}`
 - HASIL: pose mAP50 0.8508, box 0.8894 — REVERT (best 0.8553)
 
-## exp05_lr_cos — 2026-10-26 08:46:34
-- lr0 0.004 + cos_lr (fine-tune stabil)
-- config: `{"name": "exp05_lr_cos", "epochs": 30, "imgsz": 640, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10, "batch": 16, "lr0": 0.004, "cos_lr": true}`
-- PUSH GAGAL: rc=1
+## exp06b_kpt_gain — 2026-10-26 05:24:20
+- pose gain 16, kobj gain 3 (FIX exp06: kpt bukan arg valid di ultralytics 8.4.188 — yang benar kobj)
+- config: `{"name": "exp06b_kpt_gain", "epochs": 60, "imgsz": 640, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10, "lr0": 0.004, "cos_lr": true, "batch": 16, "pose": 16.0, "kobj": 3.0}`
+- HASIL: pose mAP50 **0.8944**, box 0.9098 — **KEEP** (best 0.8888)
 
-## exp05_lr_cos — 2026-10-26 08:47:07
-- lr0 0.004 + cos_lr (fine-tune stabil)
-- config: `{"name": "exp05_lr_cos", "epochs": 30, "imgsz": 640, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10, "batch": 16, "lr0": 0.004, "cos_lr": true}`
+## Insiden sesi 26 Okt (container reset, 08:45–09:30 UTC)
+- Container reset mematikan orkestrator sesi semalam + menghapus worklog lokal;
+  sesi lanjutan TIDAK tahu bahwa chain sudah selesai → exp04 di-record ulang
+  (verdict identik 0.8508 REVERT, sumber SUMMARY.json kernel sama) dan
+  **exp05_lr_cos v2 terlanjur di-push** (08:52 UTC) — duplikat eksperimen
+  yang sudah KEEP 0.8578. Tidak bisa di-cancel via API; kernel dibiarkan
+  selesai, hasil TIDAK di-record (ledger 1 baris per tag). Pelajaran:
+  sebelum push apa pun, sinkronkan dgn `git fetch` + baca ledger terbaru.

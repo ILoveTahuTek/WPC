@@ -1,0 +1,57 @@
+{
+ "juara": {
+  "tag": "exp06b_kpt_gain",
+  "pose_map50": 0.8944,
+  "file": "yolo26m_pose_sibi_exp06b_kpt_gain_best.pt"
+ },
+ "eksperimen": {
+  "exp00_kaggle_m_b16": {
+   "pose_map50": 0.8445,
+   "best_pt": "yolo26m_pose_sibi_t4x2_m_b16_best.pt",
+   "sha256": "64215b6d17ee8ecee708f2c02a28d62a2acd6d2f87293441ca4759aa28c4de55",
+   "ukuran_bytes": 50525634
+  },
+  "exp01_aug_flip": {
+   "pose_map50": 0.8445,
+   "best_pt": "best.pt",
+   "sha256": "066d6198ab300470a14bff4483f626a7d49d3d5767feedda8a8e04c45660f3e3",
+   "ukuran_bytes": 50525698
+  },
+  "exp02_aug_low": {
+   "pose_map50": 0.8458,
+   "best_pt": "best.pt",
+   "sha256": "c103f2ac7d516f174aec6cad57af044f88d5486542a61df89f90c87a1957ab26",
+   "ukuran_bytes": 50525698
+  },
+  "exp03_mosaic_low": {
+   "pose_map50": 0.8553,
+   "best_pt": "best.pt",
+   "sha256": "ddfbd9e06f997d14d7c35c9137ad1f2016250949bba79330ce00bda0a0429627",
+   "ukuran_bytes": 50525698
+  },
+  "exp04_imgsz800": {
+   "pose_map50": 0.8508,
+   "best_pt": "best.pt",
+   "sha256": "1eb7e3178a7826986f09b8d87c2a3d2780d0f7827749af61cdfcb200d70a5d91",
+   "ukuran_bytes": 50555330
+  },
+  "exp05_lr_cos": {
+   "pose_map50": 0.8578,
+   "best_pt": "best.pt",
+   "sha256": "543fd611973b0fead2a7fb977c3db5a182bd79cfb6e7a9c1ad66a9b2bd584692",
+   "ukuran_bytes": 50525698
+  },
+  "exp10_epochs60": {
+   "pose_map50": 0.8888,
+   "best_pt": "best.pt",
+   "sha256": "4a4b661693949578efffd32a15c34b904bba8deb98fa2ae65114d7dbb6443af0",
+   "ukuran_bytes": 50532034
+  },
+  "exp06b_kpt_gain": {
+   "pose_map50": 0.8944,
+   "best_pt": "best.pt",
+   "sha256": "073ccf71e94bb89425519a746dc0e22a1a04dd826b65c4bb94afa753b0ab3ea0",
+   "ukuran_bytes": 50532034
+  }
+ }
+}

@@ -1,0 +1,27 @@
+{
+  "experiment": "exp06b_kpt_gain",
+  "winner": "exp06b_kpt_gain_m_b16",
+  "pose_map50": 0.8944,
+  "box_map50": 0.9098,
+  "config": {
+    "name": "exp06b_kpt_gain",
+    "epochs": 60,
+    "imgsz": 640,
+    "patience": 30,
+    "cache": "ram",
+    "workers": 4,
+    "seed": 42,
+    "mosaic": 0.3,
+    "close_mosaic": 10,
+    "lr0": 0.004,
+    "cos_lr": true,
+    "pose": 16.0,
+    "kobj": 3.0,
+    "batch": 16,
+    "device": "0,1"
+  },
+  "gpu": "GPU 0: Tesla T4 (UUID: GPU-8369d35e-b6f5-48b9-9bdc-1036a7bd5b39)\nGPU 1: Tesla T4 (UUID: GPU-e5f1e9d9-1b4e-1814-8bd2-8cfa81ea6da3)",
+  "torch": "2.11.0+cu128",
+  "ultralytics": "8.4.188",
+  "durasi_detik": 10558.9
+}

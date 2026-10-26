@@ -1,0 +1,1 @@
+yolo26m_pose_sibi_exp06b_kpt_gain_best.pt
