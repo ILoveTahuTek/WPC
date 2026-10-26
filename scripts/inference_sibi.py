@@ -38,12 +38,13 @@ import os
 import sys
 import time
 
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DEFAULT_WEIGHTS_CANDIDATES = [
     # urutan prioritas (juara terbaru dulu); CHAMPION.txt menimpa urutan ini
-    'weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt',
-    'weights/yolo26m_pose_sibi_exp03_mosaic_low_best.pt',
-    'weights/yolo26m_pose_sibi_t4x2_m_b16_best.pt',
-    'weights/yolo26m_pose_handkp_best.pt',
+    'yolo26m_pose_sibi_exp06b_kpt_gain_best.pt',
+    'yolo26m_pose_sibi_exp03_mosaic_low_best.pt',
+    'yolo26m_pose_sibi_t4x2_m_b16_best.pt',
+    'yolo26m_pose_handkp_best.pt',
 ]
 IMG_EXT = ('.jpg', '.jpeg', '.png', '.webp', '.bmp')
 VID_EXT = ('.mp4', '.avi', '.mov', '.mkv', '.webm')
@@ -54,12 +55,14 @@ def pick_weights(explicit):
         if not os.path.exists(explicit):
             sys.exit(f'[ERROR] bobot tidak ditemukan: {explicit}')
         return explicit
-    marker = os.path.join('weights', 'CHAMPION.txt')
+    wdir = os.path.join(REPO_ROOT, 'weights')
+    marker = os.path.join(wdir, 'CHAMPION.txt')
     if os.path.exists(marker):
-        cand = os.path.join('weights', open(marker).read().strip())
+        cand = os.path.join(wdir, open(marker).read().strip())
         if os.path.exists(cand):
             return cand
-    for cand in DEFAULT_WEIGHTS_CANDIDATES:
+    for name in DEFAULT_WEIGHTS_CANDIDATES:
+        cand = os.path.join(wdir, name)
         if os.path.exists(cand):
             return cand
     sys.exit('[ERROR] tidak menemukan bobot di weights/ — berikan --weights')
@@ -204,7 +207,15 @@ def main():
         from PIL import Image
         records = []
         for f in files:
-            r = model(f, **kw)[0]
+            try:
+                rr = model(f, **kw)
+                if not rr:
+                    raise ValueError('tidak bisa dibaca model/ultralytics')
+                r = rr[0]
+            except Exception as e:
+                print(f'  {os.path.basename(f)} -> LEWATI ({type(e).__name__}: '
+                      f'{str(e)[:80]})')
+                continue
             im = r.plot(**plot_kw(args.no_kpt))
             out = os.path.join(args.save_dir, os.path.basename(f))
             Image.fromarray(im[:, :, ::-1]).save(out)

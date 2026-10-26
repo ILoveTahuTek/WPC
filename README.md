@@ -83,6 +83,8 @@ WPC/
 │   ├── finalize_chain.py      # finalizer artefak+README (audit)
 │   └── orchestrator_today.py  # orkestrator antrean (audit)
 └── docs/
+    ├── INFERENCE.md            # panduan inferensi LENGKAP: scrcpy, RTSP,
+    │                           #   performa, integrasi downstream, FAQ
     ├── SPEC_RATCHET_KAGGLE.md # spesifikasi metode ratchet
     ├── DATASET_V2.md          # protokol dataset (dibekukan)
     └── HANDOFF_2026-10-25.md  # serah terima sesi sebelumnya
@@ -154,6 +156,30 @@ Output:
 Deteksi keypoint (bukan hanya box) penting untuk SIBI: banyak huruf dibedakan
 bentuk/kedudukan jari, jadi downstream bisa memakai geometri 21 titik
 (mis. sudut antar-jari, jarak ujung ke telapak) untuk klasifikasi halus.
+
+### Sumber dari HP Android (scrcpy)
+
+Kamera HP (kualitas umumnya jauh di atas webcam) bisa jadi sumber real-time
+via [scrcpy](https://github.com/Genymobile/scrcpy) — tanpa mengubah skrip,
+karena `--source` menerima device v4l2 (`/dev/videoN`) dan URL stream:
+
+```bash
+# 1) Sekali di Linux: kamera virtual v4l2loopback
+sudo apt install v4l2loopback-dkms
+sudo modprobe v4l2loopback devices=1 video_nr=0 max_width=1920 max_height=1920
+
+# 2) scrcpy kirim kamera HP -> /dev/video0  (Android 12+; USB debugging aktif)
+scrcpy --video-source=camera --camera-size=1280x720 --camera-fps=30 \
+       --no-window --no-audio --no-playback --v4l2-sink=/dev/video0
+
+# 3) Inferensi real-time ke kamera virtual tersebut:
+python scripts/inference_sibi.py --source /dev/video0 --skip 2
+```
+
+Tanpa Linux/v4l2? Rekam dulu lalu proses file (`scrcpy --record=sibi.mp4
+--video-source=camera ...` lalu `--source sibi.mp4`), atau pakai app kamera
+IP (IP Webcam/DroidCam) lewat `--source http://IP_HP:8080/video`.
+Tiga jalur lengkap + troubleshooting: **[docs/INFERENCE.md](docs/INFERENCE.md)**.
 
 ## Cara Reproduce
 

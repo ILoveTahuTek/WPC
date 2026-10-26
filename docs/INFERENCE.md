@@ -1,8 +1,9 @@
 # Panduan Inferensi — SIBI YOLO26-pose
 
-Model: **YOLO26m-pose**, 49 kelas (26 huruf + 23 kata SIBI), 21 keypoint tangan
-per deteksi, input 640×640. Semua contoh di bawah memakai
-`scripts/inference_sibi.py`.
+Model juara: **YOLO26m-pose** hasil ratchet Kaggle T4×2 — 49 kelas
+(26 huruf + 23 kata SIBI), 21 keypoint tangan per deteksi, input 640×640.
+Skrip inferensi: `scripts/inference_sibi.py` (bobot juara otomatis dipilih
+dari `weights/CHAMPION.txt`, saat ini **`exp06b_kpt_gain` — pose mAP50 0.8944**).
 
 > **Pertanyaan umum: bisakah sumber videonya dari HP Android via
 > [scrcpy](https://github.com/Genymobile/scrcpy)?**
@@ -19,12 +20,16 @@ per deteksi, input 640×640. Semua contoh di bawah memakai
 pip install ultralytics opencv-python   # otomatis menarik torch
 ```
 
-Lalu pastikan ada salah satu bobot dari folder `weights/`:
+Bobot terbaik otomatis dipilih lewat `weights/CHAMPION.txt`:
 
-| Bobot | Asal | pose mAP50 (val) |
+| Bobot (folder `weights/`) | Eksperimen | pose mAP50 (val) |
 |---|---|---|
-| `yolo26m_pose_sibi_t4x2_m_b16_best.pt` | exp00 baseline Kaggle T4×2 | 0.8445 |
-| *(terbaik saat ini)* `weights/best_kaggle.pt` | hasil ratchet terakhir | lihat `experiments/results_kaggle.jsonl` |
+| `yolo26m_pose_sibi_exp06b_kpt_gain_best.pt` | exp06b — **JUARA** | **0.8944** |
+| `yolo26m_pose_sibi_exp03_mosaic_low_best.pt` | exp03 | 0.8553 |
+| `yolo26m_pose_sibi_t4x2_m_b16_best.pt` | exp00 baseline | 0.8445 |
+
+Pilih manual dengan `--weights <path>` bila perlu membandingkan. Skorboard
+lengkap: `experiments/results_kaggle.jsonl` / README.
 
 Perangkat yang didukung: CPU, CUDA (`cuda:0`), Apple Silicon (`mps:0`).
 Pada GPU skrip otomatis memakai FP16 (`--half auto`); di CPU tetap FP32.
@@ -44,11 +49,15 @@ Semua lewat satu flag `--source`; skrip otomatis mengenali jenisnya:
 # Webcam laptop:
 python3 scripts/inference_sibi.py --source 0
 
+# Gambar / folder gambar (JSON terstruktur utk evaluasi offline):
+python3 scripts/inference_sibi.py --source foto.jpg --json prediksi.json
+python3 scripts/inference_sibi.py --source data/uji/ --save-dir hasil/
+
 # File video (hasil rekaman apa pun, termasuk rekaman scrcpy):
 python3 scripts/inference_sibi.py --source rekaman_sibi.mp4 --save hasil.mp4
 
-# Dump deteksi per frame untuk aplikasi penerjemah:
-python3 scripts/inference_sibi.py --source rekaman_sibi.mp4 --json deteksi.jsonl
+# Dump deteksi per frame (JSONL) untuk aplikasi penerjemah:
+python3 scripts/inference_sibi.py --source rekaman_sibi.mp4 --jsonl deteksi.jsonl
 
 # Daftar 49 kelas:
 python3 scripts/inference_sibi.py --list-classes
@@ -56,8 +65,11 @@ python3 scripts/inference_sibi.py --list-classes
 
 Keluaran:
 
-- `--save out.mp4` — video beranotasi (box + 21 skeleton keypoint + label kelas).
-- `--json out.jsonl` — satu baris per frame yang diproses:
+- `--save out.mp4` — video beranotasi (box + 21 skeleton keypoint + label kelas);
+  untuk mode gambar/folder, hasil visual otomatis masuk `--save-dir`.
+- `--json prediksi.json` (mode gambar/folder) — daftar deteksi per sumber:
+  kelas, conf, `box_xyxy`, `keypoints_xy` (21 titik).
+- `--jsonl deteksi.jsonl` (mode video/stream) — satu baris per frame:
   ```json
   {"frame": 120, "t": 4.3, "detections": [
       {"cls": 12, "name": "Cinta", "conf": 0.87,
@@ -71,9 +83,10 @@ Keluaran:
   (default 12) — menyaring flicker predeksi antar-frame, berguna untuk
   isyarat yang ditahan beberapa detik.
 
-Opsi penting lain: `--conf` (default 0.25), `--imgsz` (default 640, samakan
-dengan training), `--skip N` (proses 1 dari N frame — turunkan beban CPU),
-`--device cpu|cuda:0|mps:0`, `--limit-sec S` (hentikan stream setelah S detik),
+Opsi penting lain: `--conf` (default 0.35), `--iou` (NMS, default 0.5),
+`--imgsz` (default 640, samakan dengan training), `--skip N` (proses 1 dari N
+frame — turunkan beban CPU), `--device cpu|cuda:0|mps:0`, `--no-kpt`
+(jangan gambar skeleton), `--limit-sec S` (hentikan stream setelah S detik),
 `--show` (tampilkan window, tekan `q`/Esc untuk keluar; default *headless*).
 
 ## 3. Sumber dari HP Android (scrcpy)
