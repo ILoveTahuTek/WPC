@@ -84,7 +84,8 @@ def list_output(slug):
 
 
 def fetch_url(url, dest, retries=3):
-    """Unduh file dari signed URL -> dest. Return ukuran byte atau None."""
+    """Unduh file dari signed URL -> dest. Return ukuran byte atau None.
+    Tulis ke .part dulu baru rename — file parsial tak pernah dianggap selesai."""
     import requests
     for attempt in range(retries):
         try:
@@ -97,15 +98,18 @@ def fetch_url(url, dest, retries=3):
                     return None
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 n = 0
-                with open(dest, 'wb') as f:
+                with open(dest + '.part', 'wb') as f:
                     for ch in r.iter_content(1 << 20):
                         f.write(ch)
                         n += len(ch)
+                os.replace(dest + '.part', dest)
                 return n
         except Exception as e:
             log(f'  retry {attempt+1}/{retries} {os.path.basename(dest)}: '
                 f'{type(e).__name__}')
             time.sleep(5 * (attempt + 1))
+    if os.path.exists(dest + '.part'):
+        os.remove(dest + '.part')
     return None
 
 
@@ -168,8 +172,10 @@ def fetch_experiment(tag, kernel, winner):
     owner, kslug = kernel.split('/')
     files = list_output(kernel)
     if not files:
-        log(f'{tag}: listing kosong/gagal — coba nama terderivasi')
-        files = {}
+        # listing gagal -> JANGAN tulis marker (biar dicoba lagi di run
+        # finalizer berikutnya); keluar tanpa mengubah state.
+        log(f'{tag}: listing kosong/gagal — coba lagi nanti, tanpa marker')
+        return False
     n_new = n_skip = 0
     for fn, url in sorted(files.items()):
         if not wanted(fn, winner):

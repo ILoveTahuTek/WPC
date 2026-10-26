@@ -124,6 +124,21 @@ def main():
             log(f'DEADLINE {DEADLINE_UTC:%H:%M UTC} tercapai — {tag} DILEWATI '
                 f'agar semua selesai hari ini Jakarta')
             break
+        # ANTI PUSH-GANDA: kalau kernel utk tag ini sudah pernah jalan
+        # (crash sebelum record), pulihkan — jangan push versi baru.
+        slug_guess = 'rezal69/sibi-' + tag.replace('_', '-').lower()
+        rc_s, out_s = drv.kaggle('kernels', 'status', slug_guess, timeout=60)
+        line_s = (out_s.strip().splitlines() or [''])[-1]
+        if rc_s == 0 and any(x in line_s for x in (
+                'RUNNING', 'QUEUED', 'ACKNOWLEDG', 'COMPLETE', 'ERROR')) \
+                and 'CANCEL' not in line_s:
+            log(f'{tag}: kernel sudah ada ({line_s.split()[-1]}) — recover, '
+                f'bukan push ulang')
+            st = wait_terminal(slug_guess, MAX_WAIT.get(tag, 4 * 3600))
+            log(f'{tag} (recover) status akhir: {st}')
+            if st != 'TIMEOUT':
+                run_driver(f'record {tag}', 3600)
+            continue
         rc, _ = run_driver(f'push {tag}', 16200)
         if rc != 0:
             log(f'PUSH {tag} GAGAL — hentikan antrean (cek kuota/status).')
