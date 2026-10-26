@@ -23,7 +23,7 @@ import time
 import requests
 
 os.environ.setdefault('KAGGLE_API_TOKEN',
-                      'KGAT_539665e9cb891df7e64c5bcae6a9a455')
+                      os.environ.get('KAGGLE_API_TOKEN', ''))
 from kagglesdk.kaggle_http_client import KaggleHttpClient
 from kagglesdk.kernels.services.kernels_api_service import (
     ApiDownloadKernelOutputRequest, ApiListKernelFilesRequest, KernelsApiClient)

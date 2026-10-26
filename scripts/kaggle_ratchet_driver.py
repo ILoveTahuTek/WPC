@@ -70,7 +70,8 @@ KAGGLE_BIN = [sys.executable, '-m', 'kaggle']
 
 def kaggle(*args, timeout=120):
     env = dict(os.environ)
-    env.setdefault('KAGGLE_API_TOKEN', 'KGAT_539665e9cb891df7e64c5bcae6a9a455')
+    if not env.get('KAGGLE_API_TOKEN'):
+        raise SystemExit('[FATAL] set env KAGGLE_API_TOKEN (token lama sudah di-revoke)')
     r = subprocess.run([*KAGGLE_BIN, *args], capture_output=True, text=True,
                        timeout=timeout, env=env)
     return r.returncode, (r.stdout or '') + (r.stderr or '')
@@ -208,7 +209,7 @@ def pull_summary(slug, outdir):
     # Jalur 1: per-file via kagglesdk (hemat disk — skip best.pt/dataset)
     try:
         os.environ.setdefault('KAGGLE_API_TOKEN',
-                              'KGAT_539665e9cb891df7e64c5bcae6a9a455')
+                              os.environ.get('KAGGLE_API_TOKEN', ''))
         from kagglesdk.kaggle_http_client import KaggleHttpClient
         from kagglesdk.kernels.services.kernels_api_service import (
             ApiDownloadKernelOutputRequest, KernelsApiClient)

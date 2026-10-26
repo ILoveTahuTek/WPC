@@ -20,7 +20,8 @@ import sys
 import time
 
 sys.path.insert(0, '/home/z/my-project/WPC/scripts')
-os.environ.setdefault('KAGGLE_API_TOKEN', 'KGAT_539665e9cb891df7e64c5bcae6a9a455')
+if not os.environ.get('KAGGLE_API_TOKEN'):
+    raise SystemExit('[FATAL] set env KAGGLE_API_TOKEN (token lama sudah di-revoke)')
 import kaggle_ratchet_driver as drv  # noqa: E402
 
 DRIVER = '/usr/bin/python3 /home/z/my-project/WPC/scripts/kaggle_ratchet_driver.py'
