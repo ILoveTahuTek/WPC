@@ -55,3 +55,9 @@ GPU 1: Tesla T4
 ## exp05_lr_cos — 2026-10-26 00:54:21
 - lr0 0.004 + cos_lr (fine-tune stabil)
 - config: `{"name": "exp05_lr_cos", "epochs": 30, "imgsz": 640, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10, "batch": 16, "lr0": 0.004, "cos_lr": true}`
+- HASIL: pose mAP50 **0.8578**, box 0.8983 — **KEEP** (best 0.8553)
+
+## exp06_kpt_gain — 2026-10-26 02:27:32
+- pose gain 16, kpt gain 3 (target pose mAP50)
+- config: `{"name": "exp06_kpt_gain", "epochs": 30, "imgsz": 640, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10, "lr0": 0.004, "cos_lr": true, "batch": 16, "pose": 16.0, "kpt": 3.0}`
+- HASIL: GAGAL (rezal69/sibi-exp06-kpt-gain has status "KernelWorkerStatus.ERROR") — revert.
