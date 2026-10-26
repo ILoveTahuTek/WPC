@@ -1,0 +1,21 @@
+{
+  "experiment": "exp04_imgsz800",
+  "winner": "exp04_imgsz800_m_b8",
+  "pose_map50": 0.8508,
+  "box_map50": 0.8894,
+  "config": {
+    "name": "exp04_imgsz800",
+    "epochs": 30,
+    "imgsz": 800,
+    "patience": 30,
+    "cache": "ram",
+    "workers": 4,
+    "seed": 42,
+    "batch": 8,
+    "device": "0,1"
+  },
+  "gpu": "GPU 0: Tesla T4 (UUID: GPU-b187d46c-4d99-2d57-48c2-115a76410961)\nGPU 1: Tesla T4 (UUID: GPU-cb1d8ddd-c484-39c8-c1f0-eb930ed7d3b3)",
+  "torch": "2.11.0+cu128",
+  "ultralytics": "8.4.188",
+  "durasi_detik": 9357.5
+}

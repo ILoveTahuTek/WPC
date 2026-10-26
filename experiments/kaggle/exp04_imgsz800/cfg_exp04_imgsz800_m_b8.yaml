@@ -1,0 +1,9 @@
+name: exp04_imgsz800_m_b8
+epochs: 30
+imgsz: 800
+patience: 30
+cache: ram
+workers: 4
+seed: 42
+batch: 8
+device: '0,1'
