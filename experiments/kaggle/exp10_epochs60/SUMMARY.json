@@ -1,0 +1,25 @@
+{
+  "experiment": "exp10_epochs60",
+  "winner": "exp10_epochs60_m_b16",
+  "pose_map50": 0.8888,
+  "box_map50": 0.9136,
+  "config": {
+    "name": "exp10_epochs60",
+    "epochs": 60,
+    "imgsz": 640,
+    "patience": 30,
+    "cache": "ram",
+    "workers": 4,
+    "seed": 42,
+    "mosaic": 0.3,
+    "close_mosaic": 10,
+    "lr0": 0.004,
+    "cos_lr": true,
+    "batch": 16,
+    "device": "0,1"
+  },
+  "gpu": "GPU 0: Tesla T4 (UUID: GPU-8345ad82-01e0-d033-478b-d86dcb6ae0e9)\nGPU 1: Tesla T4 (UUID: GPU-a592d1da-aeb3-680e-a55b-2352af22bc3f)",
+  "torch": "2.11.0+cu128",
+  "ultralytics": "8.4.188",
+  "durasi_detik": 10171.9
+}
