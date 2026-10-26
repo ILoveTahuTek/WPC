@@ -89,6 +89,29 @@ frame — turunkan beban CPU), `--device cpu|cuda:0|mps:0`, `--no-kpt`
 (jangan gambar skeleton), `--limit-sec S` (hentikan stream setelah S detik),
 `--show` (tampilkan window, tekan `q`/Esc untuk keluar; default *headless*).
 
+### Suara (`--tts`)
+
+Mode video/stream bisa mengucapkan isyarat lewat speaker memakai
+[pocket-tts-indonesian](https://huggingface.co/anak10thn/pocket-tts-indonesian)
+(varian 6-layer, jalan di CPU, jadi GPU tetap untuk YOLO):
+
+```bash
+pip install pocket-tts sounddevice soundfile
+python scripts/inference_sibi.py --source http://192.168.100.27:4747/video --device cuda:0 --show --tts
+```
+
+- Isyarat diucapkan setelah label stabil **ditahan** `--tts-hold` detik
+  (default 2). Selama menunggu, teks kuning `tahan 1.2/2.0s` muncul di atas
+  label stabil.
+- Satu isyarat cuma diucapkan **sekali**, dan baru bisa diucapkan lagi setelah
+  label berganti atau tangan turun (`-`). Ini yang mencegah suara beruntun.
+- Huruf dibaca dengan ejaan Indonesia (`B` jadi "be"), kata dibaca apa
+  adanya.
+- `--tts-voice` mengganti prompt suara (wav/mp3 lokal atau `hf://`). Defaultnya
+  `voices/common_voice_id_19961910.mp3` dari repo model (CC0).
+- Saat pertama dijalankan, model (~440 MB) diunduh ke cache Hugging Face.
+  Butuh ~0.3–0.8 s per kata sebelum suara keluar.
+
 ## 3. Sumber dari HP Android (scrcpy)
 
 Kenapa scrcpy? Kamu bisa memakai **kamera HP** (kualitas jauh di atas webcam

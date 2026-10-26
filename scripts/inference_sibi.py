@@ -25,11 +25,14 @@ Contoh:
   # video + dump deteksi per-frame (JSONL) + video beranotasi:
   python scripts/inference_sibi.py --source sibi.mp4 --jsonl det.jsonl \
       --save hasil.mp4
+  # stream + suara: isyarat ditahan 2 s -> diucapkan sekali (pocket-tts, CPU):
+  python scripts/inference_sibi.py --source 0 --show --tts
   # daftar 49 kelas:
   python scripts/inference_sibi.py --list-classes
 
 Dependensi:
   pip install ultralytics opencv-python
+  pip install pocket-tts sounddevice soundfile     # hanya untuk --tts
 """
 import argparse
 import collections
@@ -48,6 +51,11 @@ DEFAULT_WEIGHTS_CANDIDATES = [
 ]
 IMG_EXT = ('.jpg', '.jpeg', '.png', '.webp', '.bmp')
 VID_EXT = ('.mp4', '.avi', '.mov', '.mkv', '.webm')
+TTS_REPO = 'hf://anak10thn/pocket-tts-indonesian'
+# huruf tunggal dibaca dengan ejaan Indonesia; kata dibaca apa adanya
+EJAAN = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                 'a be ce de e ef ge ha i je ka el em en o pe ki er es te u ve we '
+                 'eks ye zet'.split()))
 
 
 def pick_weights(explicit):
@@ -138,6 +146,44 @@ def frame_record(idx, t, r, names):
     return {'frame': idx, 't': round(t, 2), 'detections': det}
 
 
+def tahan(st, label, now, hold):
+    """Aturan tahan (CONTEXT.md): label stabil sama >= hold detik -> ucap sekali;
+    boleh ucap lagi setelah label berganti / '-'. st = [label, t0, sudah_diucap].
+    -> (label yang diucapkan sekarang atau None, lama tahan detik)."""
+    if label != st[0]:
+        st[:] = [label, now, False]
+    dur = now - st[1]
+    if label == '-' or st[2] or dur < hold:
+        return None, dur
+    st[2] = True
+    return label, dur
+
+
+def start_tts(voice):
+    """Muat TTS (CPU) + thread pemutar; kembalikan fungsi antre(teks).
+    Antrean FIFO agar loop video tidak menunggu suara selesai."""
+    import queue
+    import threading
+    import sounddevice as sd
+    from pocket_tts import TTSModel
+    tts = TTSModel.load_model(config=f'{TTS_REPO}/indonesian_6l.yaml',
+                              eos_threshold=-6.0)   # -6.0 = rekomendasi model card
+    state = tts.get_state_for_audio_prompt(voice)
+    q = queue.Queue()
+
+    def run():
+        while True:
+            text = q.get()
+            try:
+                sd.play(tts.generate_audio(state, text).numpy(), tts.sample_rate)
+                sd.wait()
+            except Exception as e:
+                print(f'[WARN] TTS gagal untuk "{text}": {e}', flush=True)
+
+    threading.Thread(target=run, daemon=True).start()
+    return q.put
+
+
 def main():
     ap = argparse.ArgumentParser(
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -170,6 +216,13 @@ def main():
                     help='proses 1 dari N frame — turunkan beban CPU stream')
     ap.add_argument('--smooth', type=int, default=12,
                     help='stabilisasi label: modus N frame terakhir (0=off)')
+    ap.add_argument('--tts', action='store_true',
+                    help='ucapkan isyarat lewat speaker (mode video/stream)')
+    ap.add_argument('--tts-hold', type=float, default=2.0,
+                    help='detik label stabil harus ditahan sebelum diucapkan')
+    ap.add_argument('--tts-voice',
+                    default=f'{TTS_REPO}/voices/common_voice_id_19961910.mp3',
+                    help='prompt suara (wav/mp3, lokal atau hf://)')
     ap.add_argument('--show', action='store_true',
                     help='tampilkan window (tekan q/Esc keluar; default headless)')
     ap.add_argument('--max-frames', type=int, default=0, help='0 = tanpa batas')
@@ -235,6 +288,10 @@ def main():
     import cv2
     is_live = kind in ('cam', 'url', 'device')
     print(f'[INFO] sumber={args.source} (tipe={kind}, live={is_live})')
+    speak = None
+    if args.tts:              # muat sebelum stream dibuka agar frame tidak basi
+        print(f'[INFO] memuat TTS (CPU), suara: {args.tts_voice}')
+        speak = start_tts(args.tts_voice)
     cap = open_capture(src)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     w_px = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
@@ -256,6 +313,7 @@ def main():
     stable, stable_n = '-', 0
     last_frame_t = time.time()
     pk = plot_kw(args.no_kpt)
+    hold_st = ['-', 0.0, False]
 
     def stats():
         nonlocal t_last
@@ -303,14 +361,22 @@ def main():
             drawn = r.plot(**pk)
             if len(r.boxes):
                 recent.append(int(r.boxes.cls[int(r.boxes.conf.argmax())]))
-            elif args.smooth:
-                recent.append(-1)
+            else:
+                recent.append(-1)       # --smooth 0: deque 1 slot = label frame ini
+            ci, cnt = collections.Counter(recent).most_common(1)[0]
+            stable = names.get(ci, '-') if ci >= 0 else '-'
+            stable_n = cnt
             if args.smooth:
-                ci, cnt = collections.Counter(recent).most_common(1)[0]
-                stable = names.get(ci, '-') if ci >= 0 else '-'
-                stable_n = cnt
                 cv2.putText(drawn, f'{stable} x{cnt}', (12, h_px - 16),
                             cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 0), 2)
+            if speak:
+                said, dur = tahan(hold_st, stable, time.time(), args.tts_hold)
+                if said:
+                    speak(EJAAN.get(said, said.lower()))
+                elif stable != '-' and not hold_st[2]:
+                    cv2.putText(drawn, f'tahan {dur:.1f}/{args.tts_hold:.1f}s',
+                                (12, h_px - 56), cv2.FONT_HERSHEY_SIMPLEX, 0.8,
+                                (0, 255, 255), 2)
             if writer:
                 writer.write(drawn)
             if jf:
