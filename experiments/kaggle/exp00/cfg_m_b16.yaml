@@ -1,0 +1,9 @@
+name: m_b16
+epochs: 30
+imgsz: 640
+batch: 16
+patience: 30
+cache: ram
+workers: 4
+seed: 42
+device: '0,1'
