@@ -1,0 +1,25 @@
+{
+  "experiment": "exp05_lr_cos",
+  "winner": "exp05_lr_cos_m_b16",
+  "pose_map50": 0.8578,
+  "box_map50": 0.8983,
+  "config": {
+    "name": "exp05_lr_cos",
+    "epochs": 30,
+    "imgsz": 640,
+    "patience": 30,
+    "cache": "ram",
+    "workers": 4,
+    "seed": 42,
+    "mosaic": 0.3,
+    "close_mosaic": 10,
+    "lr0": 0.004,
+    "cos_lr": true,
+    "batch": 16,
+    "device": "0,1"
+  },
+  "gpu": "GPU 0: Tesla T4 (UUID: GPU-3487a827-203f-5ea1-fac8-05c665620974)\nGPU 1: Tesla T4 (UUID: GPU-1efff648-1e67-bb1c-e878-b07a76a99f68)",
+  "torch": "2.11.0+cu128",
+  "ultralytics": "8.4.188",
+  "durasi_detik": 5483.7
+}
