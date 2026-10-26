@@ -1,0 +1,11 @@
+name: exp03_mosaic_low_m_b16
+epochs: 30
+imgsz: 640
+patience: 30
+cache: ram
+workers: 4
+seed: 42
+mosaic: 0.3
+close_mosaic: 10
+batch: 16
+device: '0,1'
