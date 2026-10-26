@@ -1,0 +1,1 @@
+yolo26m_pose_sibi_exp03_mosaic_low_best.pt
