@@ -127,6 +127,85 @@ split, bukan kebocoran antar-split.
   **identitas**. Permutasi lama v1 justru merusak semantik keypoint saat augmentasi
   fliplr aktif.
 
+### 2.5 Dari mana label pose berasal? — Pseudo-labeling MediaPipe
+
+Pertanyaan yang sangat wajar: **tidak ada satu pun dari keempat sumber yang
+menyediakan label keypoint.** Kaggle hanya memberi gambar mentah — bahkan tanpa
+file label sama sekali; kelasnya hanya tersirat pada nama folder. Roboflow memberi
+label **deteksi objek biasa**: bounding box axis-aligned 4 koordinat buatan manusia
+(format klasik YOLO detection — bukan OBB/oriented, bukan segmentation, dan jelas
+bukan pose). Lalu bagaimana dataset ini bisa berformat YOLO26-pose dengan
+`kpt_shape [21, 3]`?
+
+Jawabannya tegas: **tidak ada label keypoint yang diturunkan dari sumber mana pun —
+seluruh 21 keypoint dibuat sendiri oleh pipeline pseudo-labeling otomatis** di
+[`scripts/convert_sibi_v2.py`](scripts/convert_sibi_v2.py) yang menjadikan
+**MediaPipe HandLandmarker** sebagai "anotator mesin". MediaPipe sendiri pernah
+dilatih pada jutaan gambar tangan beranotasi, jadi yang kita lakukan adalah meminjam
+pengetahuan anotasi itu, membekukannya menjadi ground truth, lalu melatih YOLO26
+untuk mereplikasinya dalam satu jaringan real-time. Ini pola *weak supervision /
+pseudo-labeling* yang standar ketika anotasi keypoint manual (mahal dan butuh
+keahlian) tidak tersedia.
+
+Satu baris label hasil konversi memuat 68 field: `class cx cy w h` diikuti
+21 × `(x, y, visibility)`. Ketiga komponen itu berasal dari jalur berbeda
+per sumber:
+
+| Komponen | Roboflow (5.831 img) | Kaggle (combined + lemlitbang) |
+|---|---|---|
+| Kelas | file label + `data.yaml` (49 kelas) | nama folder induk / pola nama file (`A (4).jpg`) — hanya huruf A–Z |
+| Bbox | human-label, dipakai **verbatim** | dihitung mundur: hull 21 keypoint + padding 8% |
+| 21 keypoint | MediaPipe, dipandu crop di sekitar bbox | MediaPipe full-frame |
+| Objek per gambar | 1–2 (dua tangan utk kelas kata) | 1 (tangan pertama yang terdeteksi) |
+| Split | mengikuti split resmi | train saja |
+
+**Jalur Roboflow — bbox manusia memandu, MediaPipe mengisi keypoint.** Bbox
+buatan manusia tetap menjadi ground truth box (dipakai verbatim untuk objek satu
+tangan), dan sekaligus dipakai sebagai **pemandu deteksi**: MediaPipe dijalankan
+bertingkat — full conf 0.4 → crop margin 30% di sekitar bbox conf 0.25 → crop yang
+di-upscale ~480px + CLAHE conf 0.25 → full conf 0.1 untuk tangan terkatup. Saat
+MediaPipe menemukan lebih dari satu tangan, tangan "yang benar" dipilih lewat
+gerbang geometri terhadap bbox label: box ketat (area < 0,2 frame — satu tangan)
+memakai **IoU ≥ 0.2**; box besar (gesture dua tangan) memakai **containment ≥ 0.7
++ union-IoU ≥ 0.25**. Deteksi hantu — hull menyentuh tepi frame atau luas < 0,3%
+gambar — dibuang. Untuk gambar dua tangan, label multi-objek milik Roboflow
+diringkas menjadi bbox terbesar sebagai pemandu, lalu label akhirnya ditulis ulang
+menjadi 2 objek dengan bbox per tangan dari hull keypoint masing-masing.
+
+**Jalur Kaggle — kelas dari nama folder, bbox lahir dari keypoint.** Dataset
+Kaggle tidak punya anotasi apa pun, sehingga kelas diambil dari **nama folder
+induk** (folder `A/` → kelas A) atau, sebagai fallback, pola nama file
+(`A (4).jpg`). Konsekuensinya hanya huruf A–Z yang bisa dipetakan — kelas kata
+semua berasal dari Roboflow — dan semua gambar Kaggle masuk split train. Tanpa
+bbox untuk memandu, MediaPipe dijalankan full-frame (conf 0.4, sekali retry
+CLAHE conf 0.25); bila tetap gagal, gambar dibuang. Urutannya di sini **terbalik**
+dari jalur Roboflow: keypoint dulu, baru bbox dihitung dari hull 21 titik +
+padding 8%.
+
+**Gerbang kualitas: membuang lebih baik daripada melabeli salah.** Label hanya
+lahir jika gambar lolos seluruh gerbang; 510 gambar (6,6%) yang tangan-nya tidak
+berhasil terdeteksi pada seluruh percobaan **dibuang, bukan dilabeli paksa**.
+Koordinat di-clamp ke [0,1], setiap file label diaudit otomatis (harus tepat
+68 field, semua koordinat dalam rentang valid), dan sebagian hasil dirender
+sebagai preview (bbox + 21 titik + tulang) untuk pemeriksaan visual. Urutan
+kiri/kanan (flip_idx) pun tidak diasumsikan: diverifikasi empiris dengan membalik
+gambar, mendeteksi ulang, lalu mem-voting pasangan titik (n=16, konsistensi
+0,91) — hasilnya identitas, dan itulah yang kelak menjelaskan kenapa exp01
+(fliplr) tidak memberi gain.
+
+**Batasan yang diakui terbuka.** Konsekuensi pseudo-labeling: ground truth pose
+pada split validasi juga buatan MediaPipe, sehingga **pose mAP50 mengukur
+kesepakatan model dengan "gurunya" (MediaPipe), bukan dengan anotasi manusia** —
+yang memang tidak tersedia untuk dataset ini. Sebaliknya box mAP50 (0.9098 pada
+juara) diukur terhadap bbox Roboflow yang dipakai verbatim (human-label), dan
+tetap tinggi. Karena aplikasi downstream memang mengonsumsi konvensi 21 titik
+MediaPipe, kesepakatan dengan guru tersebut adalah proxy evaluasi yang tepat —
+model yang kita inginkan pada dasarnya adalah "MediaPipe yang cepat dan satu
+tahap". Catatan kejujuran terakhir: visibilitas per titik ditulis selalu `2`
+(kehadiran tangan dijamin gerbang level-tangan, tetapi jari yang terkatup tetap
+mendapat tebakan MediaPipe) — audit kualitas keypoint oleh manusia adalah
+pekerjaan rumah yang sah untuk iterasi dataset berikutnya.
+
 Protokol lengkap dibekukan di [`docs/DATASET_V2.md`](docs/DATASET_V2.md). Dataset
 FROZEN ini menjadi landasan perbandingan yang adil antar semua eksperimen: satu-satunya
 variabel yang boleh berubah adalah hyperparameter training.
