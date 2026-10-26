@@ -1,7 +1,7 @@
 # Panduan Inferensi — SIBI YOLO26-pose
 
 Model juara: **YOLO26m-pose** hasil ratchet Kaggle T4×2 — 49 kelas
-(26 huruf + 23 kata SIBI), 21 keypoint tangan per deteksi, input 640×640.
+(25 huruf + 24 kata SIBI), 21 keypoint tangan per deteksi, input 640×640.
 Skrip inferensi: `scripts/inference_sibi.py` (bobot juara otomatis dipilih
 dari `weights/CHAMPION.txt`, saat ini **`exp06b_kpt_gain` — pose mAP50 0.8944**).
 
@@ -32,7 +32,20 @@ Pilih manual dengan `--weights <path>` bila perlu membandingkan. Skorboard
 lengkap: `experiments/results_kaggle.jsonl` / README.
 
 Perangkat yang didukung: CPU, CUDA (`cuda:0`), Apple Silicon (`mps:0`).
-Pada GPU skrip otomatis memakai FP16 (`--half auto`); di CPU tetap FP32.
+
+**GPU NVIDIA (mis. RTX 3070)** — sejak PR ini `--device` **default `auto`**:
+begitu PyTorch mendeteksi CUDA, inferensi otomatis jalan di `cuda:0` dengan
+**FP16 otomatis** (GPU Ampere+; ~2-3× throughput vs FP32), ditambah warmup
+3 iterasi singkat agar frame pertama stream tidak tersendat. Bila `pip list`
+menunjukkan torch build CPU-only (skrip akan memberi pesan error + petunjuk),
+pasang build CUDA sekali saja:
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+```
+
+RTX 3070 (8 GB VRAM, Ampere SM 8.6) sangat longgar untuk YOLO26m-pose imgsz
+640 — real-time penuh tanpa `--skip`. FP16 di CPU/MPS tetap OFF otomatis.
 
 ## 2. Menjalankan — 4 jenis sumber
 
@@ -82,12 +95,25 @@ Keluaran:
 - Label **stabil** di kiri-bawah frame: modus dari `--smooth N` frame terakhir
   (default 12) — menyaring flicker predeksi antar-frame, berguna untuk
   isyarat yang ditahan beberapa detik.
+- **Overlay labeling realtime** (default untuk mode video/stream, ikut
+  terpakai di `--save`): skeleton 21 keypoint MediaPipe **warna per-jari**
+  (titik confidence rendah → cincin merah), box + tag kelas per deteksi
+  (warna deterministik per kelas), banner top-1 + bar confidence, HUD
+  (nama GPU + presisi, fps, latensi ms), dan panel **KALIMAT** di
+  kanan-atas — isyarat yang ditahan ≥ `--commit N` frame proses
+  (default 15) dikunci menjadi satu huruf/kata dan terakumulasi jadi
+  kalimat. Tekan `c` pada window untuk menghapus kalimat;
+  `--no-sentence` mematikan akumulasi; `--plain` mengembalikan overlay
+  bawaan ultralytics (perilaku sebelum PR ini).
 
 Opsi penting lain: `--conf` (default 0.35), `--iou` (NMS, default 0.5),
 `--imgsz` (default 640, samakan dengan training), `--skip N` (proses 1 dari N
-frame — turunkan beban CPU), `--device cpu|cuda:0|mps:0`, `--no-kpt`
-(jangan gambar skeleton), `--limit-sec S` (hentikan stream setelah S detik),
-`--show` (tampilkan window, tekan `q`/Esc untuk keluar; default *headless*).
+frame — turunkan beban CPU), `--device auto|cpu|cuda:0|mps:0` (default
+**auto**: GPU dipilih sendiri bila ada), `--no-kpt` (jangan gambar skeleton),
+`--limit-sec S` (hentikan stream setelah S detik), `--commit N` (frame tahan
+minimal sebelum isyarat dikunci ke KALIMAT), `--no-sentence`, `--plain`,
+`--show` (tampilkan window; tekan `q`/Esc keluar, `c` hapus kalimat;
+default *headless*).
 
 ## 3. Sumber dari HP Android (scrcpy)
 
@@ -179,6 +205,7 @@ Angka kasar (CPU modern / GPU entry-level, imgsz 640, 1 deteksi per frame):
 | CPU laptop 6-core | ~5–12 | pakai `--skip 2` untuk real-time nyaman |
 | CPU desktop 8-core | ~10–20 | |
 | GPU GTX 1650/3060 | ~40–90 | FP16 otomatis aktif (`--half auto`) |
+| **GPU RTX 3070 (8 GB)** | **~70–120** | `--device auto` → cuda:0 + FP16 + warmup otomatis; tanpa `--skip` |
 | Apple M1/M2 (`mps:0`) | ~25–60 | `--device mps:0` |
 
 Bila butuh angka pasti di mesinmu: jalankan dengan `--limit-sec 20` dan baca
