@@ -61,3 +61,7 @@ GPU 1: Tesla T4
 - pose gain 16, kpt gain 3 (target pose mAP50)
 - config: `{"name": "exp06_kpt_gain", "epochs": 30, "imgsz": 640, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10, "lr0": 0.004, "cos_lr": true, "batch": 16, "pose": 16.0, "kpt": 3.0}`
 - HASIL: GAGAL (rezal69/sibi-exp06-kpt-gain has status "KernelWorkerStatus.ERROR") — revert.
+
+## exp10_epochs60 — 2026-10-26 02:31:59
+- budget ganda 60 epoch (cek underfit)
+- config: `{"name": "exp10_epochs60", "epochs": 60, "imgsz": 640, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10, "lr0": 0.004, "cos_lr": true, "batch": 16}`

@@ -26,7 +26,10 @@ import kaggle_ratchet_driver as drv  # noqa: E402
 DRIVER = '/usr/bin/python3 /home/z/my-project/WPC/scripts/kaggle_ratchet_driver.py'
 LOG = '/home/z/my-project/scripts/orchestrator.log'
 LASTPUSHED = '/home/z/my-project/kaggle_exp/.last_pushed'
-QUEUE = ['exp05_lr_cos', 'exp06_kpt_gain', 'exp10_epochs60']
+QUEUE = ['exp05_lr_cos', 'exp06_kpt_gain', 'exp10_epochs60',
+         'exp06b_kpt_gain']
+# (exp06b: fix delta exp06 — 'kpt' bukan arg valid ultralytics 8.4.188,
+#  yang benar 'kobj'; diantre setelah exp10 agar tidak mengganggu jadwal)
 # Jangan mulai push baru lewat sini: 10:30 UTC = 17:30 WIB; run terburuk
 # (imgsz800 + 60 epoch ~ 6 jam) selesai ~23:30 WIB — masih hari ini.
 DEADLINE_UTC = datetime.datetime(2026, 10, 26, 10, 30, tzinfo=datetime.timezone.utc)
