@@ -1,4 +1,4 @@
-name: exp03_mosaic_low
+name: exp05_lr_cos
 epochs: 30
 imgsz: 640
 patience: 30
@@ -7,4 +7,6 @@ workers: 4
 seed: 42
 mosaic: 0.3
 close_mosaic: 10
+lr0: 0.004
+cos_lr: true
 batch: 16
