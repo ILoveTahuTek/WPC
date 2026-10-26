@@ -191,9 +191,9 @@ def main():
         sys.exit('[ERROR] berikan --source (atau --list-classes)')
     print(f'[INFO] {len(names)} kelas: {list(names.values())[:8]} ...')
 
+    # ultralytics >=8.4: `half` deprecated -> `quantize`; FP16 diabaikan otomatis di CPU
     kw = dict(conf=args.conf, iou=args.iou, imgsz=args.imgsz, verbose=False,
-              half=(True if args.half == 'on' else
-                    (False if args.half == 'off' else None)))
+              quantize=None if args.half == 'off' else 16)
     if args.device:
         kw['device'] = args.device
 
