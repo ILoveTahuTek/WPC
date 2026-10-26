@@ -1,0 +1,82 @@
+
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 3% ──────────── 801.9KB/23.0MB 7.8MB/s 0.1s<2.9s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 9% ━─────────── 2.1/23.0MB 13.5MB/s 0.2s<1.5s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 18% ━━────────── 4.3/23.0MB 21.3MB/s 0.3s<0.9s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 28% ━━━───────── 6.6/23.0MB 23.5MB/s 0.4s<0.7s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 37% ━━━━╸─────── 8.7/23.0MB 20.6MB/s 0.5s<0.7s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 47% ━━━━━╸────── 10.9/23.0MB 21.8MB/s 0.6s<0.6s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 57% ━━━━━━╸───── 13.2/23.0MB 22.5MB/s 0.7s<0.4s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 64% ━━━━━━━╸──── 14.9/23.0MB 17.7MB/s 0.8s<0.5s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 72% ━━━━━━━━╸─── 16.6/23.0MB 16.7MB/s 0.9s<0.4s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 79% ━━━━━━━━━╸── 18.4/23.0MB 17.5MB/s 1.0s<0.3s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 87% ━━━━━━━━━━╸─ 20.2/23.0MB 18.2MB/s 1.1s<0.2s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 96% ━━━━━━━━━━━╸ 22.2/23.0MB 19.3MB/s 1.2s<0.0s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s-pose.pt to 'yolo26s-pose.pt': 100% ━━━━━━━━━━━━ 23.0MB 18.4MB/s 1.3s
+New https://pypi.org/project/ultralytics/8.4.189 available 😃 Update with 'pip install -U ultralytics'
+
+    Arguments received: ['yolo', '--config', '/kaggle/working/cfg_exp06_kpt_gain_s_b16.yaml', '--base', 'yolo26s-pose.pt', '--data', '/kaggle/working/data_exp.yaml']. Ultralytics 'yolo' commands use the following syntax:
+
+        yolo TASK MODE ARGS
+
+        Where   TASK (optional) is one of ['detect', 'segment', 'semantic', 'depth', 'classify', 'pose', 'obb']
+                MODE (required) is one of ['train', 'val', 'predict', 'export', 'track', 'benchmark']
+                ARGS (optional) are any number of custom 'arg=value' pairs like 'imgsz=320' that override defaults.
+                    See all ARGS at https://docs.ultralytics.com/usage/cfg or with 'yolo cfg'
+
+    1. Train a detection model for 10 epochs with an initial learning_rate of 0.01
+        yolo train data=coco8.yaml model=yolo26n.pt epochs=10 lr0=0.01
+
+    2. Predict a YouTube video using a pretrained segmentation model at image size 320:
+        yolo predict model=yolo26n-seg.pt source='https://youtu.be/LNwODJXcvt4' imgsz=320
+
+    3. Validate a pretrained detection model at batch-size 1 and image size 640:
+        yolo val model=yolo26n.pt data=coco8.yaml batch=1 imgsz=640
+
+    4. Export a YOLO26n classification model to ONNX format at image size 224 by 128 (no TASK required)
+        yolo export model=yolo26n-cls.pt format=onnx imgsz=224,128
+
+    5. Ultralytics solutions usage
+        yolo solutions count or any of ['crop', 'blur', 'workout', 'heatmap', 'isegment', 'visioneye', 'speed', 'queue', 'analytics', 'inference', 'trackzone', 'region', 'security', 'parking'] source="path/to/video.mp4"
+
+    6. Run special commands:
+        yolo help
+        yolo checks
+        yolo version
+        yolo settings
+        yolo login API_KEY
+        yolo logout
+        yolo copy-cfg
+        yolo cfg
+        yolo solutions help
+
+    Docs: https://docs.ultralytics.com
+    Platform: https://platform.ultralytics.com
+    Community: https://community.ultralytics.com
+    GitHub: https://github.com/ultralytics/ultralytics
+    
+Traceback (most recent call last):
+  File "/kaggle/working/train_sibi_v2.py", line 74, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/kaggle/working/train_sibi_v2.py", line 27, in main
+    res = model.train(project='/kaggle/working/runs_v2', name=name, exist_ok=True,
+                      seed=seed, data=args.data, **cfg)
+  File "/usr/local/lib/python3.13/dist-packages/ultralytics/engine/model.py", line 888, in train
+    self.trainer = (trainer or self._smart_load("trainer"))(overrides=args, _callbacks=self.callbacks)
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ultralytics/models/yolo/pose/train.py", line 56, in __init__
+    super().__init__(cfg, overrides, _callbacks)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ultralytics/models/yolo/detect/train.py", line 62, in __init__
+    super().__init__(cfg, overrides, _callbacks)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ultralytics/engine/trainer.py", line 141, in __init__
+    self.args = get_cfg(cfg, overrides)
+                ~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ultralytics/cfg/__init__.py", line 379, in get_cfg
+    check_dict_alignment(cfg, overrides)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ultralytics/cfg/__init__.py", line 685, in check_dict_alignment
+    raise SyntaxError(string) from e
+SyntaxError: 'kpt' is not a valid YOLO argument. 
+

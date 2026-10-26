@@ -1,0 +1,15 @@
+name: exp06_kpt_gain_s_b8_1gpu
+epochs: 30
+imgsz: 640
+patience: 30
+cache: ram
+workers: 4
+seed: 42
+mosaic: 0.3
+close_mosaic: 10
+lr0: 0.004
+cos_lr: true
+pose: 16.0
+kpt: 3.0
+batch: 8
+device: '0'
