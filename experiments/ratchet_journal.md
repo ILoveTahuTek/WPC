@@ -50,3 +50,8 @@ GPU 1: Tesla T4
 ## exp04_imgsz800 — 2026-10-25 21:35:26
 - imgsz 800 (batch 8 utk T4 16GB — adaptasi dicatat)
 - config: `{"name": "exp04_imgsz800", "epochs": 30, "imgsz": 800, "batch": 8, "patience": 30, "cache": "ram", "workers": 4, "seed": 42}`
+- HASIL: pose mAP50 0.8508, box 0.8894 — REVERT (best 0.8553)
+
+## exp05_lr_cos — 2026-10-26 00:54:21
+- lr0 0.004 + cos_lr (fine-tune stabil)
+- config: `{"name": "exp05_lr_cos", "epochs": 30, "imgsz": 640, "patience": 30, "cache": "ram", "workers": 4, "seed": 42, "mosaic": 0.3, "close_mosaic": 10, "batch": 16, "lr0": 0.004, "cos_lr": true}`
