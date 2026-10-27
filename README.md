@@ -9,13 +9,17 @@ Kaggle, sampai 9 eksperimen ratchet otomatis yang menghasilkan model juara.
 > Bobot: [`weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt`](weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt)
 > (50,5 MB · sha256 `073ccf71…b3ea0` · lihat [`weights/MANIFEST.json`](weights/MANIFEST.json))
 
+Versi visual dokumen ini (diagram alur data, pseudo-labeling, ratchet, grafik
+eksperimen, dan cara kerja program inferensi) ada di
+[`docs/penjelasan_proyek.html`](docs/penjelasan_proyek.html). Buka langsung di browser.
+
 ---
 
 ## Peta Perjalanan (ringkasan kronologis)
 
 | Tahap | Peristiwa | Hasil |
 |---|---|---|
-| 1 | Pengumpulan 4 sumber dataset SIBI (Roboflow, 2× Kaggle, lemlitbang) | 9.953 gambar mentah |
+| 1 | Pengumpulan 3 sumber dataset SIBI (Roboflow, Kaggle alvinbintang, Kaggle lemlitbang) lewat 4 jalur unduh | 9.953 gambar mentah |
 | 2 | Konversi v2: dedup md5, leak-guard dHash, label keypoint MediaPipe | **7.210 gambar, 49 kelas, 7.627 objek** |
 | 3 | Rantai pretraining: COCO-pose → hand-keypoints → SIBI v1 (26 kelas, 1.557 img) | pose mAP50 0.821 |
 | 4 | Audit kelemahan v1 → pembangunan dataset v2 (4,6× lebih besar, kata + dua tangan) | baseline molab **0.8338** |
@@ -50,18 +54,29 @@ digantikan metrik proxy. Seluruh eksperimen diarahkan untuk menaikkan angka itu 
 
 ## Bab 2 — Pengumpulan dan Pembangunan Dataset (v2)
 
-### 2.1 Empat sumber data
+### 2.1 Tiga sumber data (empat jalur unduh)
 
-Dataset dikumpulkan dari empat sumber publik, total **9.953 gambar**:
+Dataset berasal dari **tiga sumber publik**:
 
-| Sumber | Jumlah | Catatan |
+| # | Sumber asli | Isi | Lisensi di halaman sumber |
+|---|---|---|---|
+| 1 | [Roboflow `sibi-detection-nftzq/sibi-bieme` v2](https://universe.roboflow.com/sibi-detection-nftzq/sibi-bieme/dataset/2) | 49 kelas, bbox buatan manusia, split resmi train/valid/test | CC BY 4.0 |
+| 2 | [Kaggle `alvinbintang/sibi-dataset`](https://www.kaggle.com/datasets/alvinbintang/sibi-dataset/data) | huruf A–Z, kelas dari nama folder | copyright-authors |
+| 3 | [Kaggle `mlanangafkaar/datasets-lemlitbang-sibi-alphabets`](https://www.kaggle.com/datasets/mlanangafkaar/datasets-lemlitbang-sibi-alphabets) | huruf, versi RAW dan V02, diverifikasi LEMLITBANG SIBI | CC BY 4.0 |
+
+Pipeline mengunduhnya lewat **empat jalur**, total **9.953 gambar**. Jalur kedua
+adalah [`alfarizy29/combined-sibi-dataset`](https://www.kaggle.com/datasets/alfarizy29/combined-sibi-dataset),
+yang menurut deskripsinya gabungan sumber 2 dan folder RAW sumber 3. Sumber 3 lalu
+diunduh lagi secara utuh, sehingga isinya terhitung lebih dari sekali:
+
+| Jalur unduh | Jumlah | Catatan |
 |---|---|---|
-| Roboflow `sibi-bieme` v2 | 5.831 | label bbox buatan manusia (human-label), split resmi train/valid/test, CC BY 4.0 |
-| Kaggle `combined-sibi` | 2.306 | koleksi gabungan huruf SIBI |
-| Kaggle lemlitbang RAW | 525 | foto full-body; ternyata duplikat byte-identik di dalam V02 |
-| Kaggle lemlitbang V02 | 1.291 | foto HD full-body (2128×4608) |
+| Roboflow `sibi-bieme` v2 | 5.831 | sumber 1 |
+| Kaggle `combined-sibi` | 2.306 | sumber 2 + RAW sumber 3 |
+| Kaggle lemlitbang RAW | 525 | sumber 3; foto full-body, duplikat byte-identik di dalam V02 |
+| Kaggle lemlitbang V02 | 1.291 | sumber 3; foto HD full-body (2128×4608) |
 
-Semua sumber diunduh terprogram (Roboflow lewat endpoint `app.roboflow.com/ds/…`
+Tumpang tindih inilah yang dibuang dedup md5 (−2.215, Bab 2.2). Semua jalur diunduh terprogram (Roboflow lewat endpoint `app.roboflow.com/ds/…`
 karena portal universitas diblokir Cloudflare), lalu dilewatkan pipeline konversi
 tunggal `scripts/convert_sibi_v2.py` (87,5 detik, 12 worker) yang menyeragamkan
 semuanya ke format YOLO-pose.
@@ -86,7 +101,7 @@ Hasil akhir yang resmi dan **dibekukan (FROZEN)**:
 
 | Tahap | Jumlah |
 |---|---|
-| Ditemukan (4 sumber) | 9.953 |
+| Ditemukan (3 sumber, 4 jalur unduh) | 9.953 |
 | Duplikat md5 dibuang | −2.215 |
 | Leak-guard dHash dibuang | −18 |
 | MediaPipe berhasil | **7.210** |
@@ -129,7 +144,7 @@ split, bukan kebocoran antar-split.
 
 ### 2.5 Dari mana label pose berasal? — Pseudo-labeling MediaPipe
 
-Pertanyaan yang sangat wajar: **tidak ada satu pun dari keempat sumber yang
+Pertanyaan yang sangat wajar: **tidak ada satu pun dari ketiga sumber yang
 menyediakan label keypoint.** Kaggle hanya memberi gambar mentah — bahkan tanpa
 file label sama sekali; kelasnya hanya tersirat pada nama folder. Roboflow memberi
 label **deteksi objek biasa**: bounding box axis-aligned 4 koordinat buatan manusia
@@ -311,7 +326,7 @@ hilang digantikan kernel Kaggle dengan guard.
 ### 7.1 Baseline: `exp00_kaggle_m_b16` — pose mAP50 0.8445
 
 Kernel baseline `sibi-yolo26-pose-t4x2` mengerjakan dua hal dalam satu run: (a)
-konversi keempat sumber menjadi dataset v2 di `/kaggle/working/sibi_v2_49cls/` (±25
+konversi keempat jalur unduh menjadi dataset v2 di `/kaggle/working/sibi_v2_49cls/` (±25
 menit), dan (b) melatih yolo26m-pose 30 epoch dengan rantai fallback anti-OOM.
 Attempt m-pose batch-16 DDP langsung sukses (tidak perlu fallback): **pose mAP50
 0.8445 / box 0.8912** dalam 88,2 menit pada 2× Tesla T4, torch 2.11.0+cu128,
@@ -487,7 +502,9 @@ Struktur penuh:
 ```
 WPC/
 ├── README.md                       # dokumen ini
+├── CONTEXT.md                      # glosarium istilah (isyarat, label stabil, tahan, ucapan)
 ├── program.md                      # program riset & antrian proposal ratchet
+├── .claude/skills/kaggle-schematics/ # skill Claude Code: gambar skema di Kaggle T4x2 (Bab 13)
 ├── configs/
 │   └── current_best_kaggle.yaml    # config juara (exp06b)
 ├── weights/
@@ -510,6 +527,7 @@ WPC/
 ├── kaggle/                         # kernel baseline (konversi + train fallback chain)
 ├── kaggle_exp/                     # arsip metadata kernel eksperimen
 └── docs/
+    ├── penjelasan_proyek.html      # penjelasan visual kronologis (satu file, buka di browser)
     ├── INFERENCE.md                # panduan inferensi lengkap + scrcpy + FAQ
     ├── SPEC_RATCHET_KAGGLE.md      # spesifikasi metode ratchet
     ├── DATASET_V2.md               # protokol dataset (dibekukan)
@@ -547,7 +565,15 @@ python scripts/inference_sibi.py --source 0
 python scripts/inference_sibi.py --source foto.jpg \
     --weights weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt \
     --conf 0.4 --imgsz 640 --no-kpt
+
+# stream + suara: isyarat ditahan 2 detik lalu diucapkan sekali (pocket-tts di CPU)
+python scripts/inference_sibi.py --source 0 --device cuda:0 --show --tts
 ```
+
+Untuk real-time pakai GPU (`--device cuda:0`) dengan torch build CUDA. Di laptop
+pengembang (i7-11370H + RTX 3070) model butuh 267 ms per frame di CPU dan ±18 ms di
+GPU. Aturan tahan dan pilihan suara `--tts` dijelaskan di
+[`docs/INFERENCE.md`](docs/INFERENCE.md); istilahnya di [`CONTEXT.md`](CONTEXT.md).
 
 Output: media beranotasi (box + 21 keypoint + label SIBI + confidence) di
 `--save-dir`, dan dengan `--json` daftar deteksi per frame (kelas, confidence, box
@@ -612,8 +638,33 @@ variable (`KAGGLE_API_TOKEN`) — tidak pernah ditulis ke file yang di-commit.
 
 ---
 
+## Bab 13 — Skill Gambar Skema di Kaggle T4×2
+
+Figur laporan (alur data, arsitektur, block diagram) bisa dibuat oleh Claude Code
+lewat skill proyek [`.claude/skills/kaggle-schematics/`](.claude/skills/kaggle-schematics/SKILL.md).
+Skill ini diadaptasi dari `scientific-schematics` milik K-Dense (MIT), tetapi tidak
+memakai API berbayar. Gambar dibuat oleh **Qwen-Image-2.1 (NF4)** di GPU Kaggle milik
+sendiri, satu pipeline per T4 sehingga dua gambar dikerjakan paralel. Jalur muat NF4
+mengikuti notebook validasi Qwen-Image-2.1 2×T4 (FP16 murni tidak muat di satu T4).
+
+```bash
+export KAGGLE_API_TOKEN=<token Kaggle milikmu>
+python .claude/skills/kaggle-schematics/scripts/run_kaggle.py \
+    .claude/skills/kaggle-schematics/assets/example_jobs.json -o figures/contoh
+```
+
+Skrip memvalidasi `jobs.json`, menolak push bila masih ada kernel GPU lain yang
+berjalan (aturan satu notebook), menunggu kernel selesai, lalu mengunduh PNG dan
+`manifest.json` (seed, GPU, durasi, peak VRAM). Claude kemudian membaca setiap gambar
+dan mengecek label satu per satu, maksimal dua putaran. Model berlisensi Qwen
+Research License: boleh untuk riset dan TA, bukan untuk komersial.
+
+---
+
 ## Referensi Dokumen
 
+- [`docs/penjelasan_proyek.html`](docs/penjelasan_proyek.html) — penjelasan visual
+  kronologis seluruh projek
 - [`docs/DATASET_V2.md`](docs/DATASET_V2.md) — protokol dataset lengkap (angka resmi,
   gerbang dedup/leak-guard, kebijakan bbox & flip_idx)
 - [`docs/SPEC_RATCHET_KAGGLE.md`](docs/SPEC_RATCHET_KAGGLE.md) — spesifikasi metode
