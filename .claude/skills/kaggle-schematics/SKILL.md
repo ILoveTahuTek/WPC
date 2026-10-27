@@ -73,6 +73,9 @@ Hasilnya PNG raster. Tidak ada jalur vektor.
 
 ## Troubleshooting
 
+- Setelah mengubah `run_kaggle.py`, jalankan `python scripts/test_run_kaggle.py`
+  (tanpa jaringan dan tanpa token) sebelum push.
+
 - `[STOP] kernel lain masih berjalan`: tunggu kernel itu selesai; jangan push paralel.
 - Status `ERROR`: unduh log dengan `--pull`, baca `<slug>.log` di folder output.
   `CUDA_OOM` pada satu job berarti resolusi terlalu besar; turunkan ke ≤ 1280×720.
