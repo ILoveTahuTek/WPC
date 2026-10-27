@@ -1,0 +1,15 @@
+{
+  "width": 1280,
+  "height": 720,
+  "steps": 30,
+  "jobs": [
+    {
+      "name": "alur_dataset_sibi",
+      "prompt": "Clean scientific flowchart diagram on a pure white background, flat vector style, five wide rounded rectangular boxes arranged left to right in one horizontal row, connected by thick dark gray arrows pointing right. Every box is wide enough that its text fits inside with margin and no word is cut or hyphenated. Box 1 filled light blue, labeled exactly \"4 Sumber Dataset\" with smaller text \"9.953 gambar\". Box 2 filled light orange, labeled exactly \"Dedup md5\" with smaller text \"-2.215\". Box 3 filled light orange, labeled exactly \"Leak-guard dHash\" with smaller text \"-18\". Box 4 filled light green, labeled exactly \"MediaPipe 21 keypoint\" with smaller text \"7.210 lolos\". Box 5 filled light purple, labeled exactly \"Dataset YOLO-pose v2\" with smaller text \"49 kelas\". Large bold black sans-serif text, high contrast, generous spacing, no other text, no title, no figure number, no watermark, no logo."
+    },
+    {
+      "name": "alur_inferensi_tts",
+      "prompt": "Clean system block diagram on a pure white background, flat vector style, six wide rounded rectangular boxes in one horizontal row from left to right, connected by thick dark gray arrows pointing right. Every box is wide enough that its text fits inside with margin and no word is cut or hyphenated; keep the word \"YOLO26m-pose\" on a single line. Box 1 filled light gray, labeled exactly \"Kamera HP\". Box 2 filled light blue, labeled exactly \"YOLO26m-pose\" with smaller text \"GPU\". Box 3 filled light blue, labeled exactly \"Label stabil\" with smaller text \"modus 12 frame\". Box 4 filled light yellow, labeled exactly \"Tahan 2 detik\". Box 5 filled light green, labeled exactly \"pocket-tts\" with smaller text \"CPU\". Box 6 filled light green, labeled exactly \"Speaker\". Large bold black sans-serif text, high contrast, generous spacing, no other text, no title, no figure number, no watermark, no logo."
+    }
+  ]
+}
