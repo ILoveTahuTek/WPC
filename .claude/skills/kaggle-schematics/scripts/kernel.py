@@ -80,6 +80,8 @@ def load_pipe(gpu):
     pipe = QwenImage21Pipeline.from_pretrained(
         MODEL_ID, text_encoder=te, transformer=dit, dtype=torch.float16)
     pipe.vae.to(f'cuda:{gpu}')
+    # wajib: tanpa tiling decode 1280x720 OOM di T4 dan merusak konteks CUDA kedua GPU
+    pipe.vae.enable_tiling()
     pipe.set_progress_bar_config(disable=True)
     MANIFEST['load'][f'cuda:{gpu}'] = round(time.perf_counter() - t0, 1)
     print(f'pipeline cuda:{gpu} siap ({MANIFEST["load"][f"cuda:{gpu}"]} s)', flush=True)
@@ -100,14 +102,7 @@ def run_jobs(gpu, pipe, jobs):
         torch.cuda.reset_peak_memory_stats(gpu)
         t0 = time.perf_counter()
         try:
-            try:
-                img = generate(pipe, job)
-            except torch.cuda.OutOfMemoryError:
-                # tiling VAE meninggalkan garis sambungan tile; dipakai hanya saat OOM
-                torch.cuda.empty_cache()
-                pipe.vae.enable_tiling()
-                img = generate(pipe, job)
-            rec['vae_tiling'] = bool(getattr(pipe.vae, 'use_tiling', False))
+            img = generate(pipe, job)
             img.convert('RGB').save(f'{OUT}/{job["name"]}.png')
             rec['status'] = 'OK'
             rec['file'] = f'{job["name"]}.png'
@@ -128,6 +123,7 @@ save_manifest()
 n_gpu = min(torch.cuda.device_count(), len(SPEC['jobs']))
 # muat berurutan: dua from_pretrained paralel berisiko melewati RAM host ~31 GiB
 pipes = [load_pipe(g) for g in range(n_gpu)]
+save_manifest()
 with ThreadPoolExecutor(n_gpu) as ex:
     for f in [ex.submit(run_jobs, g, pipes[g], SPEC['jobs'][g::n_gpu]) for g in range(n_gpu)]:
         f.result()

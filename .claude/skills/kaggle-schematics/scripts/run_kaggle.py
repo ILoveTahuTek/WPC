@@ -152,6 +152,9 @@ def main():
     for j in m['jobs']:
         print(f'  {j["name"]}: {j["status"]} cuda:{j["gpu"]} {j["seconds"]} s '
               f'{j.get("file") or j.get("error", "")}')
+    if m['status'] != 'DONE':
+        sys.exit(f'[GAGAL] kernel berhenti sebelum semua job selesai; baca {args.out}/'
+                 f'{args.slug}.log')
 
 
 if __name__ == '__main__':

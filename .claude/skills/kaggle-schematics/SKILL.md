@@ -79,6 +79,9 @@ Hasilnya PNG raster. Tidak ada jalur vektor.
 - `manifest.json` berstatus `PARTIAL k/n`: job yang gagal tercatat dengan `error`;
   ulangi job itu saja.
 - Teks salah eja berulang: pendekkan label, kurangi jumlah kotak, atau pecah figur.
-- Garis vertikal samar berjarak teratur di latar: sambungan tile VAE. Kernel decode
-  tanpa tiling dan baru menyalakan tiling bila OOM; `vae_tiling: true` di manifest
-  menandai gambar yang kena. Turunkan resolusi lalu ulangi job itu.
+- Garis vertikal samar berjarak teratur di latar adalah sambungan tile VAE. Tiling
+  wajib di T4: tanpa tiling decode 1280×720 OOM, dan OOM di satu thread merusak
+  konteks CUDA kedua GPU (`illegal memory access`). Laporkan garis itu ke user;
+  untuk figur final, rapikan latar atau gambar ulang sebagai SVG.
+- Skrip keluar dengan `[GAGAL]` bila manifest bukan `DONE`: baca `<slug>.log` yang
+  ikut terunduh di folder output.
