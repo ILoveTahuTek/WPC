@@ -261,9 +261,17 @@ footer ul { padding-left: 18px; }
 </section>
 
 <section class="bab" id="data">
-  <div class="bab-head"><span class="bab-num">BAB 2</span><h2>Pengumpulan data: empat sumber publik</h2></div>
+  <div class="bab-head"><span class="bab-num">BAB 2</span><h2>Pengumpulan data: tiga sumber publik</h2></div>
   <div class="prose">
-    <p>Tidak ada satu dataset SIBI yang cukup besar dan lengkap. Empat sumber digabung menjadi <strong>9.953 gambar mentah</strong>, semuanya diunduh lewat skrip lalu dilewatkan satu pipeline konversi, <code>scripts/convert_sibi_v2.py</code> (87,5 detik dengan 12 worker).</p>
+    <p>Tidak ada satu dataset SIBI yang cukup besar dan lengkap. Data berasal dari <strong>tiga sumber asli</strong>:</p>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>1 · Roboflow sibi-bieme v2</h3><p>49 kelas, bbox buatan manusia, split resmi. CC BY 4.0.</p><p><a href="https://universe.roboflow.com/sibi-detection-nftzq/sibi-bieme/dataset/2">universe.roboflow.com/sibi-detection-nftzq/sibi-bieme</a></p></div>
+    <div class="card"><h3>2 · Kaggle alvinbintang</h3><p>Huruf A sampai Z, kelas dari nama folder. Lisensi tercatat copyright-authors.</p><p><a href="https://www.kaggle.com/datasets/alvinbintang/sibi-dataset/data">kaggle.com/datasets/alvinbintang/sibi-dataset</a></p></div>
+    <div class="card"><h3>3 · Kaggle lemlitbang</h3><p>Huruf, versi RAW dan V02, diverifikasi LEMLITBANG SIBI. CC BY 4.0.</p><p><a href="https://www.kaggle.com/datasets/mlanangafkaar/datasets-lemlitbang-sibi-alphabets">kaggle.com/datasets/mlanangafkaar/datasets-lemlitbang-sibi-alphabets</a></p></div>
+  </div>
+  <div class="prose">
+    <p>Pipeline mengunduhnya lewat <strong>empat jalur</strong> dan mendapat <strong>9.953 gambar mentah</strong>. Jalur kedua, <code>alfarizy29/combined-sibi-dataset</code>, ternyata gabungan sumber 2 dan folder RAW sumber 3; sumber 3 lalu diunduh lagi utuh. Gambar yang terhitung dua kali itu dibuang di Bab 3. Semua jalur melewati satu pipeline konversi, <code>scripts/convert_sibi_v2.py</code> (87,5 detik dengan 12 worker).</p>
   </div>
   <figure class="fig">
     <div class="bar" role="img" aria-label="Komposisi 9.953 gambar: Roboflow 5.831, Kaggle combined 2.306, lemlitbang RAW 525, lemlitbang V02 1.291">
@@ -274,11 +282,11 @@ footer ul { padding-left: 18px; }
     </div>
     <div class="bar-legend">
       <div><i style="background:var(--accent)"></i><span><b>5.831</b> Roboflow <code>sibi-bieme</code> v2. Bbox buatan manusia, split resmi, CC BY 4.0.</span></div>
-      <div><i style="background:var(--middle)"></i><span><b>2.306</b> Kaggle <code>combined-sibi</code>. Huruf saja, tanpa file label.</span></div>
+      <div><i style="background:var(--middle)"></i><span><b>2.306</b> Kaggle <code>combined-sibi</code>. Sumber 2 + RAW sumber 3.</span></div>
       <div><i style="background:var(--thumb)"></i><span><b>525</b> Kaggle lemlitbang RAW. Ternyata duplikat byte-identik dari V02.</span></div>
       <div><i style="background:var(--ring)"></i><span><b>1.291</b> Kaggle lemlitbang V02. Foto HD full-body 2128×4608.</span></div>
     </div>
-    <figcaption>Lebar segmen sebanding dengan jumlah gambar. Hanya Roboflow yang punya label (bbox); sumber Kaggle cuma menyimpan kelas di nama folder.</figcaption>
+    <figcaption>Empat jalur unduh, lebar segmen sebanding dengan jumlah gambar. Hanya Roboflow yang punya label (bbox); sumber Kaggle cuma menyimpan kelas di nama folder.</figcaption>
   </figure>
 </section>
 
@@ -290,10 +298,10 @@ footer ul { padding-left: 18px; }
   <figure class="fig fig-scroll">
     <svg viewBox="0 0 720 300" role="img" aria-labelledby="funnel-t">
       <title id="funnel-t">Penyaringan data dari 9.953 menjadi 7.210 gambar</title>
-      <text class="d-t" x="20" y="22">Ditemukan dari 4 sumber</text><text class="d-t" x="620" y="22" text-anchor="end">9.953</text>
+      <text class="d-t" x="20" y="22">Ditemukan lewat 4 jalur unduh</text><text class="d-t" x="620" y="22" text-anchor="end">9.953</text>
       <rect x="20" y="30" width="600" height="26" rx="4" style="fill: var(--accent)"/>
 
-      <text class="d-t" x="20" y="92">1 · Dedup md5: buang duplikat byte-identik</text><text class="d-t" x="620" y="92" text-anchor="end">7.738</text>
+      <text class="d-t" x="20" y="92">1 · Dedup md5: buang yang terunduh dua kali</text><text class="d-t" x="620" y="92" text-anchor="end">7.738</text>
       <rect x="20" y="100" width="466.5" height="26" rx="4" style="fill: var(--accent)"/>
       <rect x="486.5" y="100" width="133.5" height="26" rx="4" style="fill: var(--fail-soft); stroke: var(--fail)"/>
       <text class="d-s" x="553" y="118" text-anchor="middle" style="fill: var(--fail)">−2.215</text>

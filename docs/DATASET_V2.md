@@ -6,9 +6,9 @@ Dibangun oleh `scripts/convert_sibi_v2.py` (87,5 detik di molab, 12 worker).
 
 | Tahap | Jumlah |
 |---|---|
-| Ditemukan (4 sumber) | 9.953 |
+| Ditemukan (3 sumber asli, 4 jalur unduh) | 9.953 |
 | — Roboflow sibi-bieme v2 | 5.831 |
-| — Kaggle combined-sibi | 2.306 |
+| — Kaggle combined-sibi (= alvinbintang + lemlitbang RAW) | 2.306 |
 | — Kaggle lemlitbang RAW | 525 |
 | — Kaggle lemlitbang V02 | 1.291 |
 | Duplikat md5 persis dibuang | −2.215 |
@@ -17,6 +17,22 @@ Dibangun oleh `scripts/convert_sibi_v2.py` (87,5 detik di molab, 12 worker).
 | MediaPipe gagal (6,6%) | 510 |
 | Objek multi-tangan (2 objek/img) | 417 |
 | Total objek berlabel | 7.627 |
+
+## Sumber Asli
+
+Hanya ada **tiga** sumber asli. Angka "4 jalur unduh" muncul karena pipeline
+mengunduh `alfarizy29/combined-sibi-dataset`, yang menurut deskripsinya adalah
+gabungan sumber 2 dan folder RAW sumber 3, lalu mengunduh sumber 3 lagi secara
+utuh. Duplikat byte-identik dari tumpang tindih itu dibuang oleh dedup md5.
+
+| # | Sumber | Isi | Lisensi (tercatat di halaman sumber) |
+|---|---|---|---|
+| 1 | [Roboflow `sibi-detection-nftzq/sibi-bieme` v2](https://universe.roboflow.com/sibi-detection-nftzq/sibi-bieme/dataset/2) | 49 kelas, bbox human-label, split resmi | CC BY 4.0 |
+| 2 | [Kaggle `alvinbintang/sibi-dataset`](https://www.kaggle.com/datasets/alvinbintang/sibi-dataset/data) | huruf A–Z, kelas dari nama folder | copyright-authors |
+| 3 | [Kaggle `mlanangafkaar/datasets-lemlitbang-sibi-alphabets`](https://www.kaggle.com/datasets/mlanangafkaar/datasets-lemlitbang-sibi-alphabets) | huruf, versi RAW (520 foto) dan V02 (1.312 foto), diverifikasi LEMLITBANG SIBI | CC BY 4.0 |
+
+Jalur unduh perantara: [Kaggle `alfarizy29/combined-sibi-dataset`](https://www.kaggle.com/datasets/alfarizy29/combined-sibi-dataset)
+(sumber 2 + RAW sumber 3, lisensi tidak dicantumkan).
 
 ## Split (FROZEN)
 

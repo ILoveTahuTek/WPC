@@ -24,6 +24,8 @@ Lebih tinggi = lebih baik.
 
 - Sumber: Roboflow sibi-bieme v2 (5.831, bbox human-label, split resmi) + Kaggle
   combined-sibi (2.306) + lemlitbang RAW (525) + lemlitbang V02 (1.291) = 9.953
+  (4 jalur unduh dari 3 sumber asli: combined-sibi = alvinbintang/sibi-dataset +
+  lemlitbang RAW; detail di docs/DATASET_V2.md)
 - md5 dedup: 2.215 duplikat persis dibuang → 7.738; leak-guard dHash membuang ~18
   Kaggle yang mirip val/test Roboflow → MediaPipe multi-attempt → hasil final lihat
   `docs/DATASET_V2.md` (angka pasti dicatat setelah konversi).

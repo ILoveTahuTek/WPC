@@ -19,7 +19,7 @@ eksperimen, dan cara kerja program inferensi) ada di
 
 | Tahap | Peristiwa | Hasil |
 |---|---|---|
-| 1 | Pengumpulan 4 sumber dataset SIBI (Roboflow, 2× Kaggle, lemlitbang) | 9.953 gambar mentah |
+| 1 | Pengumpulan 3 sumber dataset SIBI (Roboflow, Kaggle alvinbintang, Kaggle lemlitbang) lewat 4 jalur unduh | 9.953 gambar mentah |
 | 2 | Konversi v2: dedup md5, leak-guard dHash, label keypoint MediaPipe | **7.210 gambar, 49 kelas, 7.627 objek** |
 | 3 | Rantai pretraining: COCO-pose → hand-keypoints → SIBI v1 (26 kelas, 1.557 img) | pose mAP50 0.821 |
 | 4 | Audit kelemahan v1 → pembangunan dataset v2 (4,6× lebih besar, kata + dua tangan) | baseline molab **0.8338** |
@@ -54,18 +54,29 @@ digantikan metrik proxy. Seluruh eksperimen diarahkan untuk menaikkan angka itu 
 
 ## Bab 2 — Pengumpulan dan Pembangunan Dataset (v2)
 
-### 2.1 Empat sumber data
+### 2.1 Tiga sumber data (empat jalur unduh)
 
-Dataset dikumpulkan dari empat sumber publik, total **9.953 gambar**:
+Dataset berasal dari **tiga sumber publik**:
 
-| Sumber | Jumlah | Catatan |
+| # | Sumber asli | Isi | Lisensi di halaman sumber |
+|---|---|---|---|
+| 1 | [Roboflow `sibi-detection-nftzq/sibi-bieme` v2](https://universe.roboflow.com/sibi-detection-nftzq/sibi-bieme/dataset/2) | 49 kelas, bbox buatan manusia, split resmi train/valid/test | CC BY 4.0 |
+| 2 | [Kaggle `alvinbintang/sibi-dataset`](https://www.kaggle.com/datasets/alvinbintang/sibi-dataset/data) | huruf A–Z, kelas dari nama folder | copyright-authors |
+| 3 | [Kaggle `mlanangafkaar/datasets-lemlitbang-sibi-alphabets`](https://www.kaggle.com/datasets/mlanangafkaar/datasets-lemlitbang-sibi-alphabets) | huruf, versi RAW dan V02, diverifikasi LEMLITBANG SIBI | CC BY 4.0 |
+
+Pipeline mengunduhnya lewat **empat jalur**, total **9.953 gambar**. Jalur kedua
+adalah [`alfarizy29/combined-sibi-dataset`](https://www.kaggle.com/datasets/alfarizy29/combined-sibi-dataset),
+yang menurut deskripsinya gabungan sumber 2 dan folder RAW sumber 3. Sumber 3 lalu
+diunduh lagi secara utuh, sehingga isinya terhitung lebih dari sekali:
+
+| Jalur unduh | Jumlah | Catatan |
 |---|---|---|
-| Roboflow `sibi-bieme` v2 | 5.831 | label bbox buatan manusia (human-label), split resmi train/valid/test, CC BY 4.0 |
-| Kaggle `combined-sibi` | 2.306 | koleksi gabungan huruf SIBI |
-| Kaggle lemlitbang RAW | 525 | foto full-body; ternyata duplikat byte-identik di dalam V02 |
-| Kaggle lemlitbang V02 | 1.291 | foto HD full-body (2128×4608) |
+| Roboflow `sibi-bieme` v2 | 5.831 | sumber 1 |
+| Kaggle `combined-sibi` | 2.306 | sumber 2 + RAW sumber 3 |
+| Kaggle lemlitbang RAW | 525 | sumber 3; foto full-body, duplikat byte-identik di dalam V02 |
+| Kaggle lemlitbang V02 | 1.291 | sumber 3; foto HD full-body (2128×4608) |
 
-Semua sumber diunduh terprogram (Roboflow lewat endpoint `app.roboflow.com/ds/…`
+Tumpang tindih inilah yang dibuang dedup md5 (−2.215, Bab 2.2). Semua jalur diunduh terprogram (Roboflow lewat endpoint `app.roboflow.com/ds/…`
 karena portal universitas diblokir Cloudflare), lalu dilewatkan pipeline konversi
 tunggal `scripts/convert_sibi_v2.py` (87,5 detik, 12 worker) yang menyeragamkan
 semuanya ke format YOLO-pose.
@@ -90,7 +101,7 @@ Hasil akhir yang resmi dan **dibekukan (FROZEN)**:
 
 | Tahap | Jumlah |
 |---|---|
-| Ditemukan (4 sumber) | 9.953 |
+| Ditemukan (3 sumber, 4 jalur unduh) | 9.953 |
 | Duplikat md5 dibuang | −2.215 |
 | Leak-guard dHash dibuang | −18 |
 | MediaPipe berhasil | **7.210** |
@@ -133,7 +144,7 @@ split, bukan kebocoran antar-split.
 
 ### 2.5 Dari mana label pose berasal? — Pseudo-labeling MediaPipe
 
-Pertanyaan yang sangat wajar: **tidak ada satu pun dari keempat sumber yang
+Pertanyaan yang sangat wajar: **tidak ada satu pun dari ketiga sumber yang
 menyediakan label keypoint.** Kaggle hanya memberi gambar mentah — bahkan tanpa
 file label sama sekali; kelasnya hanya tersirat pada nama folder. Roboflow memberi
 label **deteksi objek biasa**: bounding box axis-aligned 4 koordinat buatan manusia
@@ -315,7 +326,7 @@ hilang digantikan kernel Kaggle dengan guard.
 ### 7.1 Baseline: `exp00_kaggle_m_b16` — pose mAP50 0.8445
 
 Kernel baseline `sibi-yolo26-pose-t4x2` mengerjakan dua hal dalam satu run: (a)
-konversi keempat sumber menjadi dataset v2 di `/kaggle/working/sibi_v2_49cls/` (±25
+konversi keempat jalur unduh menjadi dataset v2 di `/kaggle/working/sibi_v2_49cls/` (±25
 menit), dan (b) melatih yolo26m-pose 30 epoch dengan rantai fallback anti-OOM.
 Attempt m-pose batch-16 DDP langsung sukses (tidak perlu fallback): **pose mAP50
 0.8445 / box 0.8912** dalam 88,2 menit pada 2× Tesla T4, torch 2.11.0+cu128,
