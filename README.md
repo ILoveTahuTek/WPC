@@ -9,6 +9,10 @@ Kaggle, sampai 9 eksperimen ratchet otomatis yang menghasilkan model juara.
 > Bobot: [`weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt`](weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt)
 > (50,5 MB · sha256 `073ccf71…b3ea0` · lihat [`weights/MANIFEST.json`](weights/MANIFEST.json))
 
+Versi visual dokumen ini (diagram alur data, pseudo-labeling, ratchet, grafik
+eksperimen, dan cara kerja program inferensi) ada di
+[`docs/penjelasan_proyek.html`](docs/penjelasan_proyek.html). Buka langsung di browser.
+
 ---
 
 ## Peta Perjalanan (ringkasan kronologis)
@@ -487,7 +491,9 @@ Struktur penuh:
 ```
 WPC/
 ├── README.md                       # dokumen ini
+├── CONTEXT.md                      # glosarium istilah (isyarat, label stabil, tahan, ucapan)
 ├── program.md                      # program riset & antrian proposal ratchet
+├── .claude/skills/kaggle-schematics/ # skill Claude Code: gambar skema di Kaggle T4x2 (Bab 13)
 ├── configs/
 │   └── current_best_kaggle.yaml    # config juara (exp06b)
 ├── weights/
@@ -510,6 +516,7 @@ WPC/
 ├── kaggle/                         # kernel baseline (konversi + train fallback chain)
 ├── kaggle_exp/                     # arsip metadata kernel eksperimen
 └── docs/
+    ├── penjelasan_proyek.html      # penjelasan visual kronologis (satu file, buka di browser)
     ├── INFERENCE.md                # panduan inferensi lengkap + scrcpy + FAQ
     ├── SPEC_RATCHET_KAGGLE.md      # spesifikasi metode ratchet
     ├── DATASET_V2.md               # protokol dataset (dibekukan)
@@ -547,7 +554,15 @@ python scripts/inference_sibi.py --source 0
 python scripts/inference_sibi.py --source foto.jpg \
     --weights weights/yolo26m_pose_sibi_exp06b_kpt_gain_best.pt \
     --conf 0.4 --imgsz 640 --no-kpt
+
+# stream + suara: isyarat ditahan 2 detik lalu diucapkan sekali (pocket-tts di CPU)
+python scripts/inference_sibi.py --source 0 --device cuda:0 --show --tts
 ```
+
+Untuk real-time pakai GPU (`--device cuda:0`) dengan torch build CUDA. Di laptop
+pengembang (i7-11370H + RTX 3070) model butuh 267 ms per frame di CPU dan ±18 ms di
+GPU. Aturan tahan dan pilihan suara `--tts` dijelaskan di
+[`docs/INFERENCE.md`](docs/INFERENCE.md); istilahnya di [`CONTEXT.md`](CONTEXT.md).
 
 Output: media beranotasi (box + 21 keypoint + label SIBI + confidence) di
 `--save-dir`, dan dengan `--json` daftar deteksi per frame (kelas, confidence, box
@@ -612,8 +627,33 @@ variable (`KAGGLE_API_TOKEN`) — tidak pernah ditulis ke file yang di-commit.
 
 ---
 
+## Bab 13 — Skill Gambar Skema di Kaggle T4×2
+
+Figur laporan (alur data, arsitektur, block diagram) bisa dibuat oleh Claude Code
+lewat skill proyek [`.claude/skills/kaggle-schematics/`](.claude/skills/kaggle-schematics/SKILL.md).
+Skill ini diadaptasi dari `scientific-schematics` milik K-Dense (MIT), tetapi tidak
+memakai API berbayar. Gambar dibuat oleh **Qwen-Image-2.1 (NF4)** di GPU Kaggle milik
+sendiri, satu pipeline per T4 sehingga dua gambar dikerjakan paralel. Jalur muat NF4
+mengikuti notebook validasi Qwen-Image-2.1 2×T4 (FP16 murni tidak muat di satu T4).
+
+```bash
+export KAGGLE_API_TOKEN=<token Kaggle milikmu>
+python .claude/skills/kaggle-schematics/scripts/run_kaggle.py \
+    .claude/skills/kaggle-schematics/assets/example_jobs.json -o figures/contoh
+```
+
+Skrip memvalidasi `jobs.json`, menolak push bila masih ada kernel GPU lain yang
+berjalan (aturan satu notebook), menunggu kernel selesai, lalu mengunduh PNG dan
+`manifest.json` (seed, GPU, durasi, peak VRAM). Claude kemudian membaca setiap gambar
+dan mengecek label satu per satu, maksimal dua putaran. Model berlisensi Qwen
+Research License: boleh untuk riset dan TA, bukan untuk komersial.
+
+---
+
 ## Referensi Dokumen
 
+- [`docs/penjelasan_proyek.html`](docs/penjelasan_proyek.html) — penjelasan visual
+  kronologis seluruh projek
 - [`docs/DATASET_V2.md`](docs/DATASET_V2.md) — protokol dataset lengkap (angka resmi,
   gerbang dedup/leak-guard, kebijakan bbox & flip_idx)
 - [`docs/SPEC_RATCHET_KAGGLE.md`](docs/SPEC_RATCHET_KAGGLE.md) — spesifikasi metode
