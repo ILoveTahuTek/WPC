@@ -43,7 +43,7 @@ assert rejected({'jobs': [{'name': 'a', 'prompt': PROMPT, 'height': 4096}]}), 't
 assert rejected({'jobs': [{'name': 'a', 'prompt': PROMPT, 'steps': 0}]}), 'steps di bawah 1'
 assert rejected({'jobs': [{'name': 'a', 'prompt': PROMPT, 'width': '1280'}]}), 'lebar berupa string'
 
-# output nyata `kaggle kernels list -v` dari CLI 2.2.5: baris kosong di antara baris CSV
+# bentuk output `kaggle kernels list -v` CLI 2.2.5 (baris kosong di antara baris CSV); isi kolom diringkas
 cli = 'ref,title,author,lastRunTime,totalVotes\n\nrezal69/drama3-env-probe,drama3-env-probe,X,2026-10-18,0\n\n'
 assert csv_rows(cli) == ['rezal69/drama3-env-probe,drama3-env-probe,X,2026-10-18,0']
 assert csv_rows('ref,title\n') == [], 'hanya header'
