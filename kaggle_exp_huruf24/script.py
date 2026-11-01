@@ -211,19 +211,13 @@ def main():
     BASE_M = f'{SRC}/WPC/weights/yolo26m_pose_handkp_best.pt'
     assert os.path.exists(BASE_M), 'handkp best.pt tidak ada di SRC'
 
-    # ---------- 3. config eksperimen ----------
-    import yaml  # noqa: E402
-    cfg_path = None
-    for c in ('/kaggle/src/exp_config.yaml', f'{W}/exp_config.yaml',
-              os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                           'exp_config.yaml'),
-              '/kaggle/working/exp_config.yaml'):
-        if os.path.exists(c):
-            cfg_path = c
-            break
-    assert cfg_path, 'exp_config.yaml tidak ditemukan di bundle kernel'
-    CFG = yaml.safe_load(open(cfg_path))
-    EXP = CFG.pop('name', 'exp')
+    # ---------- 3. config eksperimen (tertanam) ----------
+    # kaggle CLI 2.x hanya mengunggah code_file — file ekstra (exp_config.yaml)
+    # tidak pernah tiba di kernel, jadi resep champion exp06b ditanam di sini.
+    EXP = 'exp11_huruf24'
+    CFG = dict(epochs=60, imgsz=640, patience=30, cache='ram', workers=4,
+               seed=42, mosaic=0.3, close_mosaic=10, lr0=0.004, cos_lr=True,
+               pose=16.0, kobj=3.0)
     print('EXPERIMENT:', EXP)
     print('CONFIG:', json.dumps(CFG))
     DEFAULTS = dict(epochs=30, imgsz=640, batch=16, patience=30, cache='ram',
@@ -234,6 +228,7 @@ def main():
 
     # ---------- 4. saring dataset -> 24 huruf ----------
     step('Saring dataset v2 (49 kelas) -> 24 huruf murni')
+    import yaml  # noqa: E402
     src_yaml = yaml.safe_load(open(f'{DS}/data.yaml'))
     names = src_yaml['names']
     if isinstance(names, dict):
