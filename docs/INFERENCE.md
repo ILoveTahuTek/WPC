@@ -1,9 +1,16 @@
 # Panduan Inferensi — SIBI YOLO26-pose
 
 Model juara: **YOLO26m-pose** hasil ratchet Kaggle T4×2 — 49 kelas
-(26 huruf + 23 kata SIBI), 21 keypoint tangan per deteksi, input 640×640.
-Skrip inferensi: `scripts/inference_sibi.py` (bobot juara otomatis dipilih
-dari `weights/CHAMPION.txt`, saat ini **`exp06b_kpt_gain` — pose mAP50 0.8944**).
+(25 huruf + 24 kata dan angka SIBI), 21 keypoint tangan per deteksi, input
+640×640. Skrip inferensi: `scripts/inference_sibi.py` (bobot juara otomatis
+dipilih dari `weights/CHAMPION.txt`, saat ini **`exp06b_kpt_gain` — pose
+mAP50 0.8944**).
+
+> **Cakupan program: huruf saja.** Dari 49 kelas model, program memakai 24
+> huruf statis; prediksi kata dan angka diperlakukan sebagai tidak ada isyarat
+> (tidak tampil, tidak diucap). Huruf **J** dan **Z** adalah huruf gerak —
+> digambar kapital di udara dengan ujung telunjuk — dan dikenali dari jejak
+> gerakannya, bukan dari pose (lihat bagian Suara di bawah).
 
 > **Pertanyaan umum: bisakah sumber videonya dari HP Android via
 > [scrcpy](https://github.com/Genymobile/scrcpy)?**
@@ -59,7 +66,7 @@ python3 scripts/inference_sibi.py --source rekaman_sibi.mp4 --save hasil.mp4
 # Dump deteksi per frame (JSONL) untuk aplikasi penerjemah:
 python3 scripts/inference_sibi.py --source rekaman_sibi.mp4 --jsonl deteksi.jsonl
 
-# Daftar 49 kelas:
+# Daftar 49 kelas + 24 huruf statis aktif:
 python3 scripts/inference_sibi.py --list-classes
 ```
 
@@ -81,7 +88,9 @@ Keluaran:
   pergelangan → 4 jempol → 4 telunjuk → 4 tengah → 4 manis → 4 kelingking).
 - Label **stabil** di kiri-bawah frame: modus dari `--smooth N` frame terakhir
   (default 12) — menyaring flicker predeksi antar-frame, berguna untuk
-  isyarat yang ditahan beberapa detik.
+  isyarat yang ditahan beberapa detik. Hanya 24 huruf statis yang bisa muncul;
+  prediksi kata/angka tampil sebagai `-` dan jejak telunjuk digambar sebagai
+  garis emas ketika tangan sedang bergerak.
 
 Opsi penting lain: `--conf` (default 0.35), `--iou` (NMS, default 0.5),
 `--imgsz` (default 640, samakan dengan training), `--skip N` (proses 1 dari N
@@ -105,12 +114,32 @@ python scripts/inference_sibi.py --source http://192.168.100.27:4747/video --dev
   label stabil.
 - Satu isyarat cuma diucapkan **sekali**, dan baru bisa diucapkan lagi setelah
   label berganti atau tangan turun (`-`). Ini yang mencegah suara beruntun.
-- Huruf dibaca dengan ejaan Indonesia (`B` jadi "be"), kata dibaca apa
-  adanya.
+- Huruf dibaca dengan ejaan Indonesia (`B` jadi "be"); kata dan angka tidak
+  pernah diucapkan.
 - `--tts-voice` mengganti prompt suara (wav/mp3 lokal atau `hf://`). Defaultnya
   `voices/common_voice_id_19961910.mp3` dari repo model (CC0).
 - Saat pertama dijalankan, model (~440 MB) diunduh ke cache Hugging Face.
   Butuh ~0.3–0.8 s per kata sebelum suara keluar.
+
+### Huruf gerak J & Z (gambar telunjuk)
+
+Alfabet SIBI punya 2 huruf dinamis: **J** dan **Z** — keduanya digambar
+kapital di udara dengan ujung telunjuk (keypoint 8 dari 21). Keduanya tidak
+mengandalkan pose model, melainkan jejak ujung telunjuk:
+
+- **Z** = tiga goresan: mendatar, diagonal turun, mendatar lagi. **J** =
+  goresan tegak turun dominan lalu kait mendatar pendek. Arah cermin dari
+  webcam sama-sama sah.
+- Jejak muncul sebagai garis emas; saat pola mulai cocok tampil teks
+  `menggambar...`, dan begitu telunjuk diam `--motion-hold` detik (default
+  0,5) sebagai konfirmasi, huruf diucap sekali ("je" / "zet") dengan teks
+  `{huruf} (gerakan)`.
+- Goresan wajib cukup besar (diagonal ≥ 0,5× dan panjang lintasan ≥ 1,2×
+  bbox tangan) agar jitter tidak ikut terbaca.
+- Setelah diucap ada jeda 1,2 s; tangan harus hilang dari frame (atau jeda
+  lewat) sebelum huruf gambar berikutnya bisa terbaca.
+- Uji pengenal gerak tanpa kamera: `python3 scripts/test_motion_jz.py`
+  (7 kasus sintetis, tanpa torch).
 
 ## 3. Sumber dari HP Android (scrcpy)
 

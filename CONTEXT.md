@@ -1,14 +1,19 @@
 # Pengenalan Isyarat SIBI
 
-Sistem yang mengenali isyarat SIBI (huruf, angka, kata) dari kamera lalu menyuarakannya.
+Sistem yang mengenali 26 huruf SIBI dari kamera lalu menyuarakannya: 24 huruf
+statis dari pose tangan, plus J dan Z yang digambar kapital dengan telunjuk.
 
 ## Language
 
 ### Pengenalan
 
 **Isyarat**:
-Satu bentuk tangan SIBI yang dikenali sebagai salah satu dari 49 kelas (huruf, angka, atau kata).
+Satu keluaran pengenal: salah satu dari 24 huruf statis, huruf gerak J/Z, atau `-` bila tangan tidak terdeteksi.
 _Avoid_: gesture, pose, kelas (untuk makna isyarat)
+
+**Huruf gerak**:
+Huruf J dan Z yang diwujudkan dengan menggambar kapitalnya di udara memakai ujung telunjuk; dikenali dari jejak gerakan, diucap setelah diam 0,5 detik.
+_Avoid_: gesture dinamis, isyarat bergerak
 
 **Label stabil**:
 Isyarat yang paling sering muncul pada jendela frame terakhir; `-` bila tangan tidak terdeteksi.

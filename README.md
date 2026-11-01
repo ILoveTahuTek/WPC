@@ -556,6 +556,12 @@ Deteksi keypoint inilah nilai utama model ini: pembeda antar-huruf SIBI adalah
 geometri jari, sehingga downstream bisa menghitung sudut antar-ruas atau jarak
 ujung jari ke telapak untuk klasifikasi halus lebih lanjut.
 
+Cakupan program: **26 huruf SIBI**. Prediksi kata/angka dari 49 kelas model
+tidak pernah tampil ataupun diucapkan. Huruf **J** dan **Z** adalah huruf
+gerak: digambar kapital di udara dengan telunjuk, dikenali dari jejak
+gerakannya, dan diucap setelah diam 0,5 detik sebagai konfirmasi. Detail di
+[`docs/INFERENCE.md`](docs/INFERENCE.md).
+
 ### 10.3 Sumber dari HP Android via scrcpy
 
 `--source` menerima device v4l2 dan URL stream, jadi kamera HP (kualitas umumnya
