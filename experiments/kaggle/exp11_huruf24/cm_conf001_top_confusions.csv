@@ -1,0 +1,7 @@
+aktual,prediksi,jumlah,recall_aktual
+M,N,1,0.0769
+N,M,1,0.0714
+T,S,1,0.0714
+T,X,1,0.0714
+U,R,1,0.0769
+V,K,1,0.0714

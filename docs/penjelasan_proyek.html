@@ -528,7 +528,45 @@ seed: 42</pre>
   </div>
 </section>
 
-<section class="slide" id="slide-11" aria-label="Bukti visual">
+<section class="slide" id="slide-11" aria-label="Evaluasi murni 24 huruf exp11">
+  <header class="shead">
+    <p class="kick">Exp11 &mdash; huruf murni</p>
+    <h2 class="t">Evaluasi murni 24 huruf</h2>
+  </header>
+  <div class="strow">
+    <div class="st st-1"><b class="num">0.9580</b><p>pose mAP50 murni &mdash; resep juara exp06b dilatih ulang pada 24 huruf statis, tanpa kelas kata/angka.</p></div>
+    <div class="st st-2"><b class="num">0.7235</b><p>pose mAP50-95 murni; box mAP50 0.9942 di 333 instance validasi huruf.</p></div>
+    <div class="st st-3"><b class="num">325/333</b><p>terbaca benar pada conf 0.25 (97,6%) &mdash; hanya 8 kekeliruan.</p></div>
+  </div>
+  <div class="cgrid">
+    <div>
+      <h3>Cara mengukurnya</h3>
+      <ol class="rules">
+        <li>Resep exp06b dipakai apa adanya: 60 epoch, batch 16 DDP, pose 16, kobj 3, mosaic 0.3, lr0 0.004 cos, seed 42.</li>
+        <li>Dataset v2 yang sama, disaring saat runtime: 4.054 dari 6.231 gambar train berhuruf statis.</li>
+        <li>Label di-remap ke 24 kelas; J, Z, kata, dan angka dibuang &mdash; dataset asli tidak diubah.</li>
+        <li>Angka ini tidak dibandingkan langsung dengan 0.8944: beda jumlah kelas dan split valid.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>8 kekeliruan di conf 0.25</h3>
+      <table class="xtab">
+        <thead><tr><th>Aktual</th><th>Terbaca</th><th class="num">Jumlah</th></tr></thead>
+        <tbody>
+          <tr><td>M</td><td>N</td><td class="num">1</td></tr>
+          <tr><td>T</td><td>S</td><td class="num">1</td></tr>
+          <tr><td>T</td><td>X</td><td class="num">1</td></tr>
+          <tr><td>U</td><td>R</td><td class="num">1</td></tr>
+          <tr><td>V</td><td>K</td><td class="num">1</td></tr>
+          <tr><td>N, Q, W</td><td>tidak terdeteksi</td><td class="num">3</td></tr>
+        </tbody>
+      </table>
+      <p class="wline">CM interaktif berangka (counts + normalized, bisa difilter): <code>docs/confusion_matrix_24huruf.html</code></p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="slide-12" aria-label="Bukti visual">
   <header class="shead">
     <p class="kick">Evaluasi</p>
     <h2 class="t">Bukti visual</h2>
@@ -548,7 +586,7 @@ seed: 42</pre>
   </div>
 </section>
 
-<section class="slide" id="slide-12" aria-label="Program inferensi">
+<section class="slide" id="slide-13" aria-label="Program inferensi">
   <header class="shead">
     <p class="kick">Inferensi</p>
     <h2 class="t">Program inferensi</h2>
@@ -563,7 +601,7 @@ seed: 42</pre>
   <p class="pfoot">24 huruf dibaca statis; kata dan angka tidak pernah tampil atau diucap.</p>
 </section>
 
-<section class="slide" id="slide-13" aria-label="Huruf gerakan J dan Z">
+<section class="slide" id="slide-14" aria-label="Huruf gerakan J dan Z">
   <header class="shead">
     <p class="kick">Isyarat dinamis</p>
     <h2 class="t">Huruf gerakan J dan Z</h2>
@@ -597,7 +635,7 @@ seed: 42</pre>
   </ul>
 </section>
 
-<section class="slide" id="slide-14" aria-label="Batas yang diakui terbuka">
+<section class="slide" id="slide-15" aria-label="Batas yang diakui terbuka">
   <header class="shead">
     <p class="kick">Keterbatasan</p>
     <h2 class="t">Batas yang diakui terbuka</h2>
@@ -614,7 +652,7 @@ seed: 42</pre>
   </ul>
 </section>
 
-<section class="slide s-end" id="slide-15" aria-label="Penutup">
+<section class="slide s-end" id="slide-16" aria-label="Penutup">
   <h2 class="sibi" aria-label="SIBI"><svg viewBox="0 0 1696 400" role="img" aria-label="SIBI"><circle cx="200" cy="200" r="200" class="c1"/><text x="200" y="200" dy="0.35em" text-anchor="middle" class="t1">S</text><circle cx="632" cy="200" r="200" class="c2"/><text x="632" y="200" dy="0.35em" text-anchor="middle" class="t2">I</text><circle cx="1064" cy="200" r="200" class="c1"/><text x="1064" y="200" dy="0.35em" text-anchor="middle" class="t1">B</text><circle cx="1496" cy="200" r="200" class="c2"/><text x="1496" y="200" dy="0.35em" text-anchor="middle" class="t2">I</text></svg></h2>
   <p class="thanks">Terima kasih</p>
   <p class="repo">Repo: <a href="https://github.com/ILoveTahuTek/WPC">github.com/ILoveTahuTek/WPC</a> &mdash; skrip inferensi <code>scripts/inference_sibi.py</code>, panduan <code>docs/INFERENCE.md</code></p>

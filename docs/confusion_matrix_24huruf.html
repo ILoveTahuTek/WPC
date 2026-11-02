@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confusion Matrix Murni 24 Huruf SIBI — exp11_huruf24</title>
+<style>
+:root{
+  --hijau:#133621; --hijau2:#1d4d2f; --emas:#f4d96c; --krem:#faf8f2;
+  --tinta:#1c221d; --abu:#5f6b61; --garis:#ddd8c9; --merah:#b0413e;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--krem);
+  color:var(--tinta); line-height:1.55;}
+header{background:var(--hijau); color:#fff; padding:34px 5% 26px;}
+header h1{font-size:1.65rem; letter-spacing:.3px;}
+header h1 .emas{color:var(--emas);}
+header p.sub{color:#cfe0d3; margin-top:6px; font-size:.95rem; max-width:960px;}
+.wrap{max-width:1180px; margin:0 auto; padding:26px 4% 60px;}
+h2{color:var(--hijau); font-size:1.25rem; margin:34px 0 12px; display:flex;
+  align-items:center; gap:10px;}
+h2::before{content:""; width:10px; height:22px; background:var(--emas);
+  border-radius:2px; display:inline-block;}
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:14px; margin-top:18px;}
+.card{background:#fff; border:1px solid var(--garis); border-radius:10px;
+  padding:16px 18px; box-shadow:0 1px 3px rgba(19,54,33,.07);}
+.card .lbl{font-size:.8rem; text-transform:uppercase; letter-spacing:.8px;
+  color:var(--abu);}
+.card .val{font-size:1.9rem; font-weight:700; color:var(--hijau); margin-top:2px;}
+.card .val span{font-size:1rem; color:var(--abu); font-weight:400;}
+.card.emas{border-top:4px solid var(--emas);}
+.card small{display:block; color:var(--abu); margin-top:4px; font-size:.78rem;}
+.panel{background:#fff; border:1px solid var(--garis); border-radius:10px;
+  padding:18px; margin-top:14px;}
+.controls{display:flex; flex-wrap:wrap; gap:14px; align-items:center;
+  margin-bottom:14px; font-size:.9rem;}
+.controls label{font-weight:600; color:var(--hijau);}
+select,button{font:inherit; padding:6px 10px; border:1px solid var(--garis);
+  border-radius:7px; background:#fff; color:var(--tinta); cursor:pointer;}
+select:focus{outline:2px solid var(--emas);}
+button.aktif{background:var(--hijau); color:#fff; border-color:var(--hijau);}
+.cmwrap{overflow:auto; max-height:72vh; border:1px solid var(--garis);
+  border-radius:8px;}
+table.cm{border-collapse:collapse; font-size:.72rem; background:#fff;}
+table.cm th,table.cm td{border:1px solid #e7e3d6; padding:3px 6px;
+  text-align:center; min-width:34px;}
+table.cm thead th{position:sticky; top:0; background:var(--hijau); color:#fff;
+  z-index:3; font-weight:600;}
+table.cm thead th:first-child{left:0; z-index:5; text-align:left; min-width:70px;}
+table.cm tbody th{position:sticky; left:0; background:var(--krem); z-index:2;
+  text-align:left; font-weight:600; color:var(--hijau);}
+table.cm tbody tr:hover td{outline:1.5px solid var(--hijau2); outline-offset:-1.5px;}
+td.diag{font-weight:700;}
+td.bgrow,th.bgcol{background:#f3f0e6;}
+td.nol{color:#c2bfae;}
+.legend{font-size:.8rem; color:var(--abu); margin-top:10px;}
+table.data{border-collapse:collapse; width:100%; font-size:.85rem; background:#fff;}
+table.data th{background:var(--hijau); color:#fff; padding:8px 10px; text-align:left;
+  cursor:pointer; user-select:none; white-space:nowrap;}
+table.data th:hover{background:var(--hijau2);}
+table.data td{padding:6px 10px; border-bottom:1px solid var(--garis);}
+table.data tr:hover td{background:#f6f3e8;}
+.bar{height:10px; background:var(--emas); border-radius:5px; display:inline-block;
+  vertical-align:middle;}
+.note{background:#fff; border-left:5px solid var(--emas); border-radius:8px;
+  padding:14px 18px; margin-top:14px; font-size:.9rem; color:#333d33;}
+.note b{color:var(--hijau);}
+ul.tight{margin:8px 0 0 20px;}
+ul.tight li{margin:4px 0;}
+.tag{display:inline-block; background:var(--emas); color:var(--hijau);
+  font-weight:700; border-radius:5px; padding:1px 8px; font-size:.78rem;
+  margin-left:6px; vertical-align:middle;}
+footer{margin-top:44px; padding-top:16px; border-top:1px solid var(--garis);
+  color:var(--abu); font-size:.8rem;}
+@media print{ .controls{display:none;} .cmwrap{max-height:none;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Confusion Matrix <span class="emas">Murni 24 Huruf</span> SIBI
+    <span class="tag" id="tag-exp"></span></h1>
+  <p class="sub">Evaluasi bersih tanpa J, Z, kata, dan angka — kelas tunggal 24 huruf statis.
+  Model <b id="mdl"></b>, val split murni (gambar tanpa huruf dibuang).
+  Skor mAP dihitung pada seluruh val murni; confusion matrix menampilkan pasangan aktual → prediksi.</p>
+</header>
+<div class="wrap">
+
+<div class="cards" id="cards"></div>
+
+<h2>Confusion Matrix Interaktif</h2>
+<div class="panel">
+  <div class="controls">
+    <label>Ambang conf</label>
+    <select id="sel-cm">
+      <option value="2">conf ≥ 0.25 (titik operasi inferensi)</option>
+      <option value="1">conf ≥ 0.001 (native mAP, semua deteksi)</option>
+    </select>
+    <label>Nilai sel</label>
+    <select id="sel-mode">
+      <option value="count">jumlah</option>
+      <option value="norm">recall baris (%)</option>
+    </select>
+    <button id="btn-bg" title="Sembunyikan baris/kolom background (FP & FN)">sembunyikan background</button>
+    <button id="btn-nz" title="Sorot hanya sel bukan nol">sorot sel ≠ 0</button>
+    <label>filter baris</label>
+    <select id="sel-row"></select>
+  </div>
+  <div class="cmwrap"><table class="cm" id="cm"></table></div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<h2>Top Confusion Antar Huruf <small style="font-weight:400;color:var(--abu)">(conf ≥ 0.25, blok 24×24)</small></h2>
+<div class="panel">
+  <table class="data" id="tbl-top">
+    <thead><tr><th data-k="aktual">Aktual</th><th data-k="prediksi">Diprediksi</th>
+      <th data-k="jumlah">Jumlah</th><th data-k="recall_aktual">% dari aktual</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<h2>Per Kelas — 24 Huruf</h2>
+<div class="panel">
+  <table class="data" id="tbl-pc">
+    <thead><tr>
+      <th data-k="kelas">Kelas</th><th data-k="instance_val">Instansi val</th>
+      <th data-k="pose_P">Pose P</th><th data-k="pose_R">Pose R</th>
+      <th data-k="pose_F1">Pose F1</th><th data-k="pose_mAP50">Pose mAP50</th>
+      <th data-k="pose_mAP50_95">Pose mAP50-95</th>
+      <th data-k="box_mAP50">Box mAP50</th><th data-k="box_mAP50_95">Box mAP50-95</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<h2>Missed (FN) & False Positive (FP) per Kelas <small style="font-weight:400;color:var(--abu)">(conf ≥ 0.25)</small></h2>
+<div class="panel">
+  <table class="data" id="tbl-fnfp">
+    <thead><tr>
+      <th data-k="kelas">Kelas</th><th data-k="gt_val">GT val</th>
+      <th data-k="terdeteksi_tp">TP</th><th data-k="missed_fn">FN (miss)</th>
+      <th data-k="false_pos_fp">FP</th><th data-k="precision">Precision</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<h2>Cara Membaca & Metode</h2>
+<div class="note">
+  <b>Definisi sel</b> — baris = kelas aktual, kolom = kelas prediksi.
+  Sel diagonal = benar (TP). Sel <i>A→B</i> = huruf A dibaca B.
+  Kolom <b>background</b> = missed (FN: huruf tidak terdeteksi);
+  baris <b>background</b> = false positive (deteksi di lokasi tanpa huruf).
+  <ul class="tight">
+    <li>Pencocokan: <b>greedy satu-satu</b>, urut confidence menurun, IoU box &gt; <b>0.45</b>, class-agnostic (identik algoritma ConfusionMatrix ultralytics 8.4.188).</li>
+    <li><b>conf ≥ 0.25</b>: titik operasi program inferensi — hanya deteksi yakin yang masuk; paling relevan untuk pengguna.</li>
+    <li><b>conf ≥ 0.001</b>: native ultralytics saat validasi mAP (semua deteksi NMS); baris background membesar karena FP conf rendah — normal.</li>
+    <li>Orientasi matrix diverifikasi otomatis: jumlah baris per kelas dibandingkan GT val
+        (<span id="orient"></span>).</li>
+    <li>24 huruf = alfabet statis SIBI; <b>J &amp; Z digerakkan</b> (bukan pose statis) dan kata/angka dikeluarkan agar skor benar-benar murni.
+        Dataset v2 49 kelas dipakai ulang apa adanya (read-only); penyaringan terjadi saat runtime.</li>
+  </ul>
+</div>
+
+<footer>Dievaluasi di Kaggle <span id="gpu"></span> · ultralytics <span id="ulv"></span> ·
+torch <span id="tv"></span> · durasi eval <span id="dur"></span> s ·
+dibuat dari artefak kernel <code>sibi-eval-huruf24</code></footer>
+</div>
+
+<script>
+const D = {"summary": {"experiment": "eval24_murni", "source_model": "best_exp11_huruf24_m_b16.pt", "nc": 24, "keep_names": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y"], "buang": ["J", "Z"], "dataset_counts": {"train": {"gambar_total": 6231, "gambar_berhuruf": 4054, "instance_huruf": 4054}, "val": {"gambar_total": 650, "gambar_berhuruf": 333, "instance_huruf": 333}, "test": {"gambar_total": 329, "gambar_berhuruf": 167, "instance_huruf": 167}, "asli_49kelas": {"train": 6231, "val": 650, "test": 329}}, "val_split": {"used": 333, "dropped": 317, "instances": 333}, "val_instances": {"A": 14, "B": 14, "C": 14, "D": 14, "E": 14, "F": 14, "G": 14, "H": 14, "I": 14, "K": 14, "L": 14, "M": 13, "N": 14, "O": 14, "P": 14, "Q": 13, "R": 14, "S": 14, "T": 14, "U": 13, "V": 14, "W": 14, "X": 14, "Y": 14}, "pose_map50": 0.9579562347374848, "pose_map50_95": 0.7235336341898841, "box_map50": 0.9942326388888888, "box_map50_95": 0.8918088286713285, "orientasi_cm": {"gt_total": 333, "dev_baris": 1.693694, "dev_kolom": 0.0, "cocok_eksak_baris": false, "cocok_eksak_kolom": true, "orientasi": "kolom=aktual, ditranspos"}, "gpu": "GPU 0: Tesla T4 (UUID: GPU-e9e82888-8c42-431b-7d62-44848a4e128a)\nGPU 1: Tesla T4 (UUID: GPU-fd774839-7dc3-50a4-818c-67df25d688de)", "torch": "2.11.0+cu128", "ultralytics": "8.4.188", "durasi_detik": 75.3, "conf001": {"orientasi": {"gt_total": 333, "dev_baris": 1.693694, "dev_kolom": 0.0, "cocok_eksak_baris": false, "cocok_eksak_kolom": true, "orientasi": "kolom=aktual, ditranspos"}, "cm_counts_25x25": [[14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 12, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0], [19, 18, 20, 25, 35, 8, 23, 25, 13, 33, 32, 21, 29, 15, 25, 37, 13, 34, 36, 27, 18, 6, 33, 19, 0]]}, "conf025": {"tersedia": true, "orientasi": {"gt_total": 333, "dev_baris": 0.03003, "dev_kolom": 0.0, "cocok_eksak_baris": true, "cocok_eksak_kolom": true, "orientasi": "kolom=aktual, ditranspos (fallback deviasi; eksak ambigu)"}, "cm_counts_25x25": [[14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 12, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0]]}}, "labels1": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "background"], "m1": [[14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 12, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0], [19, 18, 20, 25, 35, 8, 23, 25, 13, 33, 32, 21, 29, 15, 25, 37, 13, 34, 36, 27, 18, 6, 33, 19, 0]], "labels2": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "background"], "m2": [[14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 12, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0]], "perclass": [{"kelas": "A", "instance_val": "14", "pose_P": "0.9631", "pose_R": "1.0000", "pose_F1": "0.9812", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.8726", "box_P": "0.9424", "box_R": "1.0000", "box_F1": "0.9704", "box_mAP50": "0.9950", "box_mAP50_95": "0.8360"}, {"kelas": "B", "instance_val": "14", "pose_P": "0.9670", "pose_R": "1.0000", "pose_F1": "0.9832", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.9849", "box_P": "0.9515", "box_R": "1.0000", "box_F1": "0.9752", "box_mAP50": "0.9950", "box_mAP50_95": "0.8611"}, {"kelas": "C", "instance_val": "14", "pose_P": "0.9755", "pose_R": "1.0000", "pose_F1": "0.9876", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.6783", "box_P": "0.9540", "box_R": "1.0000", "box_F1": "0.9764", "box_mAP50": "0.9950", "box_mAP50_95": "0.8995"}, {"kelas": "D", "instance_val": "14", "pose_P": "0.9701", "pose_R": "1.0000", "pose_F1": "0.9848", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.8182", "box_P": "0.9516", "box_R": "1.0000", "box_F1": "0.9752", "box_mAP50": "0.9950", "box_mAP50_95": "0.8946"}, {"kelas": "E", "instance_val": "14", "pose_P": "0.9718", "pose_R": "1.0000", "pose_F1": "0.9857", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.7705", "box_P": "0.9517", "box_R": "1.0000", "box_F1": "0.9753", "box_mAP50": "0.9950", "box_mAP50_95": "0.9111"}, {"kelas": "F", "instance_val": "14", "pose_P": "0.9695", "pose_R": "1.0000", "pose_F1": "0.9845", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.8065", "box_P": "0.9529", "box_R": "1.0000", "box_F1": "0.9759", "box_mAP50": "0.9950", "box_mAP50_95": "0.8605"}, {"kelas": "G", "instance_val": "14", "pose_P": "0.9723", "pose_R": "1.0000", "pose_F1": "0.9860", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.7783", "box_P": "0.9535", "box_R": "1.0000", "box_F1": "0.9762", "box_mAP50": "0.9950", "box_mAP50_95": "0.9022"}, {"kelas": "H", "instance_val": "14", "pose_P": "0.9826", "pose_R": "1.0000", "pose_F1": "0.9912", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.6001", "box_P": "0.9594", "box_R": "1.0000", "box_F1": "0.9793", "box_mAP50": "0.9950", "box_mAP50_95": "0.9250"}, {"kelas": "I", "instance_val": "14", "pose_P": "0.9819", "pose_R": "1.0000", "pose_F1": "0.9908", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.8106", "box_P": "0.9556", "box_R": "1.0000", "box_F1": "0.9773", "box_mAP50": "0.9950", "box_mAP50_95": "0.8745"}, {"kelas": "K", "instance_val": "14", "pose_P": "0.9142", "pose_R": "1.0000", "pose_F1": "0.9552", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.7814", "box_P": "0.8919", "box_R": "1.0000", "box_F1": "0.9428", "box_mAP50": "0.9950", "box_mAP50_95": "0.9466"}, {"kelas": "L", "instance_val": "14", "pose_P": "0.9614", "pose_R": "1.0000", "pose_F1": "0.9803", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.8604", "box_P": "0.9404", "box_R": "1.0000", "box_F1": "0.9693", "box_mAP50": "0.9950", "box_mAP50_95": "0.9068"}, {"kelas": "M", "instance_val": "13", "pose_P": "0.9095", "pose_R": "0.8462", "pose_F1": "0.8767", "pose_mAP50": "0.8819", "pose_mAP50_95": "0.4297", "box_P": "0.9312", "box_R": "0.9231", "box_F1": "0.9271", "box_mAP50": "0.9900", "box_mAP50_95": "0.9106"}, {"kelas": "N", "instance_val": "14", "pose_P": "0.9879", "pose_R": "0.9286", "pose_F1": "0.9573", "pose_mAP50": "0.9863", "pose_mAP50_95": "0.5279", "box_P": "0.8685", "box_R": "0.9439", "box_F1": "0.9046", "box_mAP50": "0.9863", "box_mAP50_95": "0.8671"}, {"kelas": "O", "instance_val": "14", "pose_P": "0.9892", "pose_R": "1.0000", "pose_F1": "0.9946", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.7903", "box_P": "0.9628", "box_R": "1.0000", "box_F1": "0.9811", "box_mAP50": "0.9950", "box_mAP50_95": "0.9139"}, {"kelas": "P", "instance_val": "14", "pose_P": "0.7795", "pose_R": "0.5055", "pose_F1": "0.6132", "pose_mAP50": "0.5900", "pose_mAP50_95": "0.2686", "box_P": "0.9874", "box_R": "1.0000", "box_F1": "0.9936", "box_mAP50": "0.9950", "box_mAP50_95": "0.8750"}, {"kelas": "Q", "instance_val": "13", "pose_P": "0.7319", "pose_R": "0.4615", "pose_F1": "0.5661", "pose_mAP50": "0.6375", "pose_mAP50_95": "0.3633", "box_P": "1.0000", "box_R": "0.9469", "box_F1": "0.9727", "box_mAP50": "0.9950", "box_mAP50_95": "0.8892"}, {"kelas": "R", "instance_val": "14", "pose_P": "0.9175", "pose_R": "1.0000", "pose_F1": "0.9570", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.7561", "box_P": "0.8964", "box_R": "1.0000", "box_F1": "0.9454", "box_mAP50": "0.9950", "box_mAP50_95": "0.8970"}, {"kelas": "S", "instance_val": "14", "pose_P": "0.9156", "pose_R": "1.0000", "pose_F1": "0.9560", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.7833", "box_P": "0.8890", "box_R": "1.0000", "box_F1": "0.9413", "box_mAP50": "0.9950", "box_mAP50_95": "0.9206"}, {"kelas": "T", "instance_val": "14", "pose_P": "1.0000", "pose_R": "0.8912", "pose_F1": "0.9425", "pose_mAP50": "0.9903", "pose_mAP50_95": "0.8031", "box_P": "0.9588", "box_R": "0.9286", "box_F1": "0.9434", "box_mAP50": "0.9903", "box_mAP50_95": "0.8398"}, {"kelas": "U", "instance_val": "13", "pose_P": "1.0000", "pose_R": "0.9643", "pose_F1": "0.9818", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.8086", "box_P": "0.9956", "box_R": "1.0000", "box_F1": "0.9978", "box_mAP50": "0.9950", "box_mAP50_95": "0.8750"}, {"kelas": "V", "instance_val": "14", "pose_P": "1.0000", "pose_R": "0.9691", "pose_F1": "0.9843", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.8213", "box_P": "0.9769", "box_R": "1.0000", "box_F1": "0.9883", "box_mAP50": "0.9950", "box_mAP50_95": "0.8819"}, {"kelas": "W", "instance_val": "14", "pose_P": "1.0000", "pose_R": "0.9240", "pose_F1": "0.9605", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.6355", "box_P": "1.0000", "box_R": "0.9700", "box_F1": "0.9848", "box_mAP50": "0.9950", "box_mAP50_95": "0.8755"}, {"kelas": "X", "instance_val": "14", "pose_P": "0.9405", "pose_R": "1.0000", "pose_F1": "0.9693", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.7722", "box_P": "0.8802", "box_R": "1.0000", "box_F1": "0.9363", "box_mAP50": "0.9950", "box_mAP50_95": "0.9205"}, {"kelas": "Y", "instance_val": "14", "pose_P": "0.9412", "pose_R": "1.0000", "pose_F1": "0.9697", "pose_mAP50": "0.9950", "pose_mAP50_95": "0.8430", "box_P": "0.8873", "box_R": "1.0000", "box_F1": "0.9403", "box_mAP50": "0.9950", "box_mAP50_95": "0.9194"}], "top": [{"aktual": "M", "prediksi": "N", "jumlah": "1", "recall_aktual": "0.0769"}, {"aktual": "T", "prediksi": "S", "jumlah": "1", "recall_aktual": "0.0714"}, {"aktual": "T", "prediksi": "X", "jumlah": "1", "recall_aktual": "0.0714"}, {"aktual": "U", "prediksi": "R", "jumlah": "1", "recall_aktual": "0.0769"}, {"aktual": "V", "prediksi": "K", "jumlah": "1", "recall_aktual": "0.0714"}], "fnfp": [{"kelas": "A", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "B", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "C", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "D", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "E", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "F", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "G", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "H", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "I", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "K", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "L", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "M", "gt_val": "13", "terdeteksi_tp": "12", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "N", "gt_val": "14", "terdeteksi_tp": "13", "missed_fn": "1", "false_pos_fp": "1", "precision": "0.9286"}, {"kelas": "O", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "P", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "Q", "gt_val": "13", "terdeteksi_tp": "12", "missed_fn": "1", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "R", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "S", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "T", "gt_val": "14", "terdeteksi_tp": "12", "missed_fn": "0", "false_pos_fp": "1", "precision": "0.9231"}, {"kelas": "U", "gt_val": "13", "terdeteksi_tp": "12", "missed_fn": "0", "false_pos_fp": "1", "precision": "0.9231"}, {"kelas": "V", "gt_val": "14", "terdeteksi_tp": "13", "missed_fn": "0", "false_pos_fp": "1", "precision": "0.9286"}, {"kelas": "W", "gt_val": "14", "terdeteksi_tp": "13", "missed_fn": "1", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "X", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "0", "precision": "1.0000"}, {"kelas": "Y", "gt_val": "14", "terdeteksi_tp": "14", "missed_fn": "0", "false_pos_fp": "1", "precision": "0.9333"}]};
+const S = D.summary;
+document.getElementById('tag-exp').textContent = S.experiment;
+document.getElementById('mdl').textContent = S.source_model;
+document.getElementById('orient').textContent = (S.conf025 && S.conf025.orientasi)
+  ? S.conf025.orientasi.orientasi : S.orientasi_cm.orientasi;
+document.getElementById('gpu').textContent = (S.gpu||'').replace('GPU ','').trim();
+document.getElementById('ulv').textContent = S.ultralytics;
+document.getElementById('tv').textContent = S.torch;
+document.getElementById('dur').textContent = Math.round(S.durasi_detik);
+
+// ---- kartu metrik ----
+const pct = x => (x*100).toFixed(2).replace('.',',') + '%';
+const cards = [
+  ['Pose mAP50', pct(S.pose_map50), 'keypoint, IoU/OKS 0.50', true],
+  ['Pose mAP50-95', pct(S.pose_map50_95), 'rata-rata 0.50–0.95', true],
+  ['Box mAP50', pct(S.box_map50), 'bounding box, IoU 0.50', false],
+  ['Box mAP50-95', pct(S.box_map50_95), 'rata-rata 0.50–0.95', false],
+  ['Val murni', S.val_split.used.toLocaleString('id-ID') + ' <span>gambar</span>',
+   S.val_split.instances.toLocaleString('id-ID') + ' instansi huruf · ' +
+   S.val_split.dropped + ' gambar tanpa huruf dibuang', false],
+];
+document.getElementById('cards').innerHTML = cards.map(c =>
+  `<div class="card${c[3]?' emas':''}"><div class="lbl">${c[0]}</div>
+   <div class="val">${c[1]}</div><small>${c[2]}</small></div>`).join('');
+
+// ---- confusion matrix ----
+let src='2', mode='count', showBg=true, onlyNz=false, rowFilter='*';
+const selRow = document.getElementById('sel-row');
+function fillRows(labels){
+  selRow.innerHTML = '<option value="*">semua baris</option>' +
+    labels.filter(l=>l!=='background').map(l=>`<option>${l}</option>`).join('');
+}
+fillRows(D.labels2);
+function matrix(){
+  return src==='1' ? {lab:D.labels1, m:D.m1} : {lab:D.labels2, m:D.m2};
+}
+function drawCM(){
+  const {lab,m} = matrix();
+  const n = lab.length, nb = n-1;
+  const cm = document.getElementById('cm');
+  let maxV = 0;
+  m.forEach(r=>r.forEach(v=>{ if(v>maxV) maxV=v; }));
+  const norm = r => { const t = m[r].slice(0,nb).reduce((a,b)=>a+b,0); return t? t:1; };
+  let h = '<thead><tr><th>aktual \\ pred</th>';
+  for(let j=0;j<n;j++){
+    if(!showBg && j===nb) continue;
+    h += `<th class="${j===nb?'bgcol':''}">${lab[j]}</th>`;
+  }
+  h += '</tr></thead><tbody>';
+  for(let i=0;i<n;i++){
+    if(!showBg && i===nb) continue;
+    if(rowFilter!=='*' && lab[i]!==rowFilter) continue;
+    h += `<tr><th>${lab[i]}</th>`;
+    for(let j=0;j<n;j++){
+      if(!showBg && j===nb) continue;
+      const v = m[i][j];
+      let disp, inten;
+      if(mode==='count'){ disp = v===0? '·':v; inten = maxV? v/maxV:0; }
+      else{
+        if(j===nb){ disp = v===0? '·':v; inten = 0.15; }
+        else{ const p = 100*v/norm(i);
+          disp = v===0? '·':(p>=10? p.toFixed(0):p.toFixed(1));
+          inten = p/100; }
+      }
+      const cls = [];
+      if(i===j) cls.push('diag');
+      if(i===nb||j===nb) cls.push('bgrow');
+      if(v===0) cls.push('nol');
+      if(onlyNz && v!==0 && i!==j && i!==nb && j!==nb)
+        cls.push('x');
+      const bg = (v!==0 && (i===j || (onlyNz && i!==j && i!==nb && j!==nb)))
+        ? `background:rgba(19,54,33,${(0.08+0.72*inten).toFixed(3)});color:${inten>0.55?'#fff':'inherit'}`
+        : '';
+      const tip = `${lab[i]} → ${lab[j]}: ${v.toLocaleString('id-ID')}` +
+        (mode==='norm'&&j!==nb? ` (${(100*v/norm(i)).toFixed(2)}% dari aktual ${lab[i]})`:'');
+      h += `<td class="${cls.join(' ')}" style="${bg}" title="${tip}">${disp}</td>`;
+    }
+    h += '</tr>';
+  }
+  cm.innerHTML = h + '</tbody>';
+  document.getElementById('legend').textContent =
+    mode==='count'
+      ? 'Angka = jumlah instansi val. · = nol. Diagonal gelap = benar.'
+      : 'Angka = persen dari total instansi aktual baris tsb (recall distribution). Kolom background tetap jumlah absolut.';
+}
+drawCM();
+document.getElementById('sel-cm').onchange = e=>{src=e.target.value; drawCM();};
+document.getElementById('sel-mode').onchange = e=>{mode=e.target.value; drawCM();};
+document.getElementById('sel-row').onchange = e=>{rowFilter=e.target.value; drawCM();};
+const bb = document.getElementById('btn-bg');
+bb.onclick = ()=>{showBg=!showBg; bb.classList.toggle('aktif',showBg); drawCM();};
+const bn = document.getElementById('btn-nz');
+bn.onclick = ()=>{onlyNz=!onlyNz; bn.classList.toggle('aktif',onlyNz); drawCM();};
+
+// ---- tabel generik sortable ----
+function makeTable(id, rows){
+  const t = document.getElementById(id);
+  const tb = t.querySelector('tbody');
+  const head = t.querySelectorAll('th');
+  const numK = new Set(['jumlah','instance_val','gt_val','terdeteksi_tp',
+    'missed_fn','false_pos_fp','pose_P','pose_R','pose_F1','pose_mAP50',
+    'pose_mAP50_95','box_P','box_R','box_F1','box_mAP50','box_mAP50_95',
+    'recall_aktual','precision']);
+  function render(rows){
+    tb.innerHTML = rows.map(r=>'<tr>'+headKeys[id].map(k=>
+      `<td>${fmt(id,k,r)}</td>`).join('')+'</tr>').join('');
+  }
+  let asc = {};
+  head.forEach(th=>{
+    th.onclick = ()=>{
+      const k = th.dataset.k;
+      asc[k] = !asc[k];
+      rows.sort((a,b)=>{
+        const va=a[k], vb=b[k];
+        if(numK.has(k)) return asc[k]? va-vb : vb-va;
+        return asc[k]? String(va).localeCompare(String(vb))
+                     : String(vb).localeCompare(String(va));
+      });
+      render(rows);
+    };
+  });
+  return {render};
+}
+const headKeys = {
+  'tbl-top': ['aktual','prediksi','jumlah','recall_aktual'],
+  'tbl-pc': ['kelas','instance_val','pose_P','pose_R','pose_F1','pose_mAP50',
+             'pose_mAP50_95','box_mAP50','box_mAP50_95'],
+  'tbl-fnfp': ['kelas','gt_val','terdeteksi_tp','missed_fn','false_pos_fp','precision'],
+};
+function fmt(id,k,v){
+  let x = v[k];
+  if(['pose_P','pose_R','pose_F1','pose_mAP50','pose_mAP50_95','box_mAP50',
+      'box_mAP50_95','recall_aktual','precision'].includes(k)){
+    const f = parseFloat(x);
+    const w = Math.max(4, Math.min(100, Math.round(f*100)));
+    return `<span class="bar" style="width:${w}px"></span> ${(f*100).toFixed(1)}%`;
+  }
+  return x;
+}
+const tTop = makeTable('tbl-top', D.top);
+tTop.render(D.top);
+const tPc = makeTable('tbl-pc', D.perclass);
+tPc.render(D.perclass);
+const tFn = makeTable('tbl-fnfp', D.fnfp);
+tFn.render(D.fnfp);
+</script>
+</body>
+</html>
