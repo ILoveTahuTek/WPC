@@ -236,6 +236,19 @@ Angka kasar (CPU modern / GPU entry-level, imgsz 640, 1 deteksi per frame):
 Bila butuh angka pasti di mesinmu: jalankan dengan `--limit-sec 20` dan baca
 baris `[STAT]`/`[DONE]` (frame/s proses).
 
+### Skor murni 24 huruf (exp11)
+
+Program ini hanya menampilkan 24 huruf statis (+ J/Z lewat gerakan), tetapi
+bobot champion 49 kelas dilatih bersama 24 kelas kata/angka — jadi pose mAP50
+champion (0.8944) bukan ukuran "kemurnian" membaca huruf. Retrain dengan resep
+exp06b yang sama pada 24 huruf murni (kernel Kaggle `sibi-exp11-huruf-murni-24`;
+dataset disaring + label di-remap ke 24 kelas) menghasilkan **pose mAP50
+0.9580** / mAP50-95 0.7235, box mAP50 0.9942 / mAP50-95 0.8918, pada 333
+instance val; di titik operasi conf 0.25, 325/333 (97,6%) huruf terbaca benar.
+Kedua angka ini TIDAK dapat dibandingkan langsung dengan 0.8944 (beda jumlah
+kelas dan split validasi). Detail: `experiments/kaggle/exp11_huruf24/SUMMARY.json`
+dan confusion matrix interaktif `docs/confusion_matrix_24huruf.html`.
+
 ## 5. Integrasi aplikasi penerjemah
 
 Pola paling sederhana untuk isyarat → teks: baca JSONL, ambil label stabil

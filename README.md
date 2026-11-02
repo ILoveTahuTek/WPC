@@ -440,6 +440,41 @@ Semua bobot penting tersimpan di `weights/` dengan manifest sha256
 (`yolo26m_pose_sibi_t4x2_m_b16_best.pt`), exp03 (best menengah), dan juara exp06b.
 Setiap folder eksperimen juga menyimpan salinan bobotnya sendiri — lihat Bab 9.
 
+### Evaluasi murni 24 huruf (exp11) — skor tanpa campuran kelas
+
+Skor juara di atas diukur pada 49 kelas, jadi mAP-nya "tercampur" pengaruh 24
+kelas kata/angka yang bukan target akhir program. Kernel Kaggle
+`sibi-exp11-huruf-murni-24` melatih ulang **resep juara exp06b apa adanya**
+(60 epoch, yolo26m-pose, batch 16 DDP, pose 16, kobj 3, mosaic 0.3, lr0 0.004
+cos, seed 42) pada dataset v2 yang sama, tetapi disaring saat runtime: hanya
+gambar yang memuat minimal satu huruf statis (4.054 dari 6.231 gambar train)
+dan label di-remap ke 24 kelas huruf (A–Y tanpa J dan Z). Dataset asli
+`sibi_v2_49cls` tidak diubah sama sekali.
+
+Hasil evaluasi murni (val 333 instance huruf; kernel `sibi-eval-huruf24`,
+dua pass conf 0.001 dan 0.25):
+
+| Metrik | 24 huruf murni (exp11) | 49 kelas (exp06b) |
+|---|---|---|
+| pose mAP50 | **0.9580** | 0.8944 |
+| pose mAP50-95 | **0.7235** | — |
+| box mAP50 | **0.9942** | 0.9098 |
+| box mAP50-95 | **0.8918** | — |
+
+> Kedua kolom **tidak dapat dibandingkan langsung**: beda jumlah kelas (24 vs
+> 49) dan beda split validasi (333 instance huruf vs 650 gambar lengkap).
+> Angka exp11 menjawab pertanyaan "seberapa baik model membaca 24 huruf
+> statis, tanpa hambatan kelas lain".
+
+Pada titik operasi conf 0.25, confusion matrix 25×25 berangka mencatat
+**325/333 (97,6%)** huruf terbaca benar; 8 kekeliruan terdiri dari 5 huruf
+tertukar (M→N, T→S, T→X, U→R, V→K — masing-masing 1 instance) dan 3 huruf
+tidak terdeteksi (N, Q, W → background). CM interaktif berangka (counts +
+row-normalized, bisa difilter per blok dan per kelas) ada di
+[`docs/confusion_matrix_24huruf.html`](docs/confusion_matrix_24huruf.html);
+data mentah (CSV/PNG, kernel training & eval, config) di
+[`experiments/kaggle/exp11_huruf24/`](experiments/kaggle/exp11_huruf24/).
+
 ---
 
 ## Bab 9 — Isi Repositori (semua artefak eksperimen, tanpa terkecuali)
